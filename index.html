@@ -1485,6 +1485,64 @@
         animation: none
       }
     }
+    /* experience: company logo tiles */
+    .exp-item {
+      display: grid;
+      grid-template-columns: 40px 1fr;
+      gap: 16px;
+      align-items: start
+    }
+
+    .exp-logo {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      margin-top: 2px;
+      border-radius: 10px;
+      background: #f3f3f0;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .exp-logo span {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .02em;
+      color: #3a3a37
+    }
+
+    .exp-logo img {
+      position: absolute;
+      inset: 6px;
+      width: calc(100% - 12px);
+      height: calc(100% - 12px);
+      object-fit: contain;
+      background: #f3f3f0
+    }
+
+    .exp-body {
+      min-width: 0
+    }
+
+    @media(max-width:760px) {
+      .exp-item {
+        grid-template-columns: 34px 1fr;
+        gap: 12px
+      }
+
+      .exp-logo {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px
+      }
+
+      .exp-logo span {
+        font-size: 11px
+      }
+    }
   </style>
 </head>
 
@@ -1567,65 +1625,141 @@
       <h2 class="sec-title">Experience</h2>
 
       <div class="exp-item">
-        <div class="exp-head">
-          <div class="exp-role">Remote Full-Stack Developer Intern</div>
-          <div class="exp-time">Jun 2026 – Present</div>
-        </div>
-        <div class="exp-co">Bumis Rev Tech Global Concept (BRTGC) &middot; Remote</div>
-        <div class="exp-desc">
-          Contributing to AuraEstate, a multi-tenant real estate SaaS delivering white-label catalog websites to
-          multiple agencies from a single codebase.
-          <ul>
-            <li>Sole frontend engineer on the public-facing surface: built marketing pages, tenant search, blog, and
-              listing pages from scratch</li>
-            <li>Implemented subdomain and custom-domain tenant resolution via Next.js 16 proxy middleware, enabling one
-              codebase to serve multiple agency brands</li>
-            <li>Built full authentication flow with NextAuth v5, MongoDB adapter, and Zod schema validation</li>
-          </ul>
+        <div class="exp-logo" aria-hidden="false"><span>NH</span><img src="https://www.google.com/s2/favicons?domain=nithub.unilag.edu.ng&amp;sz=128" alt="Nithub logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+        <div class="exp-body">
+          <div class="exp-head">
+            <div class="exp-role">Software Engineer Trainee</div>
+            <div class="exp-time">May 2026 - Present</div>
+          </div>
+          <div class="exp-co">Nithub &middot; HatchDev 4.0 by NITHUB x Moniepoint &middot; Lagos</div>
+          <div class="exp-desc">
+            Software engineering track in HatchDev 4.0, the NITHUB and Moniepoint programme that trains market-ready
+            engineers, with a focus on software infrastructure and engineering practice.
+          </div>
         </div>
       </div>
 
       <div class="exp-item">
-        <div class="exp-head">
-          <div class="exp-role">Full-Stack Developer</div>
-          <div class="exp-time">Jan 2026 – Present</div>
-        </div>
-        <div class="exp-co">Teenovatex Labs &middot; Remote</div>
-        <div class="exp-desc">
-          Builder at TeenovateX Labs, an innovation hub running coding and AI programmes for teenagers across Africa.
-          <ul>
-            <li>Built and shipped features for Lexy, an in-platform AI coding companion powered by Genkit and Google
-              Generative AI</li>
-            <li>Implemented real-time stats and dynamic navigation across the MAD Dashboard; stack: Next.js, Firebase,
-              Framer Motion, Three.js</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="exp-item">
-        <div class="exp-head">
-          <div class="exp-role">Head of Technology</div>
-          <div class="exp-time">2024 – 2026</div>
-        </div>
-        <div class="exp-co">Ventics AI &middot; Lagos, Nigeria (Remote)</div>
-        <div class="exp-desc">
-          Head of Technology at an AI-powered interior design platform serving homeowners, interior designers, and real
-          estate professionals across Nigeria. Owned all technical decisions and frontend development from the first
-          line of code to deployment.
+        <div class="exp-logo" aria-hidden="true"><span>AO</span></div>
+        <div class="exp-body">
+          <div class="exp-head">
+            <div class="exp-role">Full Stack Engineer</div>
+            <div class="exp-time">Jul 2023 - Present</div>
+          </div>
+          <div class="exp-co">Freelance &middot; Remote</div>
+          <div class="exp-desc">
+            Independent practice spanning healthtech, fintech, HR-tech, and edtech. Every project independently designed,
+            built, and deployed.
+            <ul>
+              <li>Built Dermaflow AI solo, an AI skin diagnostic platform with Grad-CAM heatmap explainability and
+                oncology triage</li>
+              <li>Built VerifyAI for SquadHacks 3.0, a payroll integrity platform using Isolation Forest anomaly
+                detection to flag ghost workers before disbursement</li>
+              <li>Delivered two live client sites end to end, a study-abroad consultancy and a Lagos photography studio,
+                both in active use</li>
+              <li>Integrated Google Gemini across multiple products for real-time inference, diagnostics, and
+                conversational features</li>
+            </ul>
+          </div>
         </div>
       </div>
 
       <div class="exp-item">
-        <div class="exp-head">
-          <div class="exp-role">Full-Stack Developer (Freelance)</div>
-          <div class="exp-time">Jul 2023 – Present</div>
+        <div class="exp-logo" aria-hidden="true"><span>TX</span></div>
+        <div class="exp-body">
+          <div class="exp-head">
+            <div class="exp-role">Full Stack Engineer</div>
+            <div class="exp-time">Jan 2026 - Present</div>
+          </div>
+          <div class="exp-co">TeenovateX Labs &middot; Contract &middot; Remote</div>
+          <div class="exp-desc">
+            Working with the product and engineering team at TeenovateX Labs, an innovation hub running coding and AI
+            programmes for teenagers across Africa, to ship features and support the developer community.
+            <ul>
+              <li>Built and shipped features for Lexy, an in-platform AI coding companion powered by Genkit and Google
+                Generative AI</li>
+              <li>Implemented real-time stats and dynamic navigation across the MAD Dashboard; stack: Next.js, Firebase,
+                Framer Motion, Three.js</li>
+            </ul>
+          </div>
         </div>
-        <div class="exp-co">Independent</div>
-        <div class="exp-desc">
-          Independent practice spanning healthtech, fintech, HR-tech, and edtech. Selected work:
-          <ul>
-            <li>Delivering end-to-end client sites currently live and in active use</li>
-          </ul>
+      </div>
+
+      <div class="exp-item">
+        <div class="exp-logo" aria-hidden="true"><span>YD</span></div>
+        <div class="exp-body">
+          <div class="exp-head">
+            <div class="exp-role">Search Engine Optimization Specialist</div>
+            <div class="exp-time">Oct 2026 - Nov 2026</div>
+          </div>
+          <div class="exp-co">YAYODIGITAL &middot; Internship &middot; Remote</div>
+        </div>
+      </div>
+
+      <div class="exp-item">
+        <div class="exp-logo" aria-hidden="false"><span>TP</span><img src="https://www.google.com/s2/favicons?domain=touchandpay.me&amp;sz=128" alt="Touch and Pay Technologies logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+        <div class="exp-body">
+          <div class="exp-head">
+            <div class="exp-role">Software Engineer</div>
+            <div class="exp-time">Sep 2026 - Nov 2026</div>
+          </div>
+          <div class="exp-co">Touch and Pay Technologies Ltd (YC W22) &middot; Internship &middot; Lagos (Hybrid)</div>
+          <div class="exp-desc">
+            Worked on KPILY, a team performance platform with real-time feedback, tasks, points and rewards, built with
+            Next.js 16, React 19 and TypeScript.
+          </div>
+        </div>
+      </div>
+
+      <div class="exp-item">
+        <div class="exp-logo" aria-hidden="true"><span>BR</span></div>
+        <div class="exp-body">
+          <div class="exp-head">
+            <div class="exp-role">Full Stack Engineer</div>
+            <div class="exp-time">Jun 2026 - Nov 2026</div>
+          </div>
+          <div class="exp-co">Bumis Rev Tech Global Concept (BRTGC) &middot; Internship &middot; Remote</div>
+          <div class="exp-desc">
+            Contributed to AuraEstate, a multi-tenant real estate SaaS delivering white-label catalog websites to
+            multiple agencies from a single codebase.
+            <ul>
+              <li>Sole frontend engineer on the public-facing surface: built marketing pages, tenant search, blog, and
+                listing pages from scratch</li>
+              <li>Implemented subdomain and custom-domain tenant resolution via Next.js 16 proxy middleware, enabling one
+                codebase to serve multiple agency brands</li>
+              <li>Built full authentication flow with NextAuth v5, MongoDB adapter, and Zod schema validation</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="exp-item">
+        <div class="exp-logo" aria-hidden="false"><span>FR</span><img src="https://www.google.com/s2/favicons?domain=flyrank.ai&amp;sz=128" alt="FlyRank AI logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+        <div class="exp-body">
+          <div class="exp-head">
+            <div class="exp-role">Front-end AI Engineering Intern</div>
+            <div class="exp-time">Jul 2026 - Oct 2026</div>
+          </div>
+          <div class="exp-co">FlyRank AI &middot; Internship &middot; Remote</div>
+          <div class="exp-desc">
+            Front-end AI engineering on FlyRank's AI search growth platform, working in React and Next.js.
+          </div>
+        </div>
+      </div>
+
+      <div class="exp-item">
+        <div class="exp-logo" aria-hidden="false"><span>VA</span><img src="https://www.google.com/s2/favicons?domain=venticsai.xyz&amp;sz=128" alt="Ventics AI logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+        <div class="exp-body">
+          <div class="exp-head">
+            <div class="exp-role">Head of Technology</div>
+            <div class="exp-time">2024 - 2026</div>
+          </div>
+          <div class="exp-co">Ventics AI &middot; Lagos, Nigeria (Remote)</div>
+          <div class="exp-desc">
+            Head of Technology at an AI-powered interior design platform serving homeowners, interior designers, and real
+            estate professionals across Nigeria. Owned all technical decisions and frontend development from the first
+            line of code to deployment.
+          </div>
         </div>
       </div>
     </section>
