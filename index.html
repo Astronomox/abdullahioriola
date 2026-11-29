@@ -1378,7 +1378,7 @@
       <div class="nav-inner">
         <a href="javascript:void(0)" class="nav-name" id="navHome">Abdullahi Oriola</a>
         <div class="nav-links">
-          <a href="javascript:void(0)" id="navAbout">About</a>
+          <a href="#about" id="navAbout">About</a>
           <a href="https://github.com/Astronomox" target="_blank" rel="noopener" class="nav-icon-link">
             <svg viewBox="0 0 16 16" fill="currentColor">
               <path
@@ -1818,14 +1818,32 @@
     })();
 
     (function () {
+      function navOffset() {
+        var nav = document.querySelector('.nav');
+        return nav ? nav.offsetHeight : 0;
+      }
+      function goTo(y) {
+        if (window.__lenis && typeof window.__lenis.scrollTo === 'function') {
+          window.__lenis.scrollTo(y);
+        } else {
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      }
       function toTop(e) {
         e.preventDefault();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        goTo(0);
+      }
+      function toAbout(e) {
+        e.preventDefault();
+        var section = document.getElementById('about');
+        if (!section) return goTo(0);
+        var y = section.getBoundingClientRect().top + window.pageYOffset - navOffset();
+        goTo(Math.max(0, y));
       }
       var home = document.getElementById('navHome');
       var about = document.getElementById('navAbout');
       if (home) home.addEventListener('click', toTop);
-      if (about) about.addEventListener('click', toTop);
+      if (about) about.addEventListener('click', toAbout);
     })();
 
     // Hero: name slides from left → scales to center on scroll
