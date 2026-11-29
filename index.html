@@ -1364,6 +1364,127 @@
         gap: 2px
       }
     }
+
+    /* ---- SUBTLE POLISH (Nov 2026) ---- */
+    ::selection {
+      background: color-mix(in srgb, var(--accent) 32%, transparent);
+      color: var(--text)
+    }
+
+    /* nav About: hairline underline draws in from the left */
+    #navAbout {
+      position: relative
+    }
+
+    #navAbout::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -3px;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .35s cubic-bezier(.16, 1, .3, 1)
+    }
+
+    #navAbout:hover::after,
+    #navAbout:focus-visible::after {
+      transform: scaleX(1)
+    }
+
+    /* contact rows: a small arrow slides in on hover (absolutely placed, so layout never shifts) */
+    .clink-v {
+      position: relative
+    }
+
+    .clink-v::after {
+      content: "\2197";
+      position: absolute;
+      right: -16px;
+      top: 50%;
+      margin-top: -9px;
+      line-height: 18px;
+      font-size: 12px;
+      color: var(--text-faint);
+      opacity: 0;
+      transform: translate(-4px, 2px);
+      transition: opacity .25s ease, transform .35s cubic-bezier(.16, 1, .3, 1), color .2s ease
+    }
+
+    .clink:hover .clink-v::after,
+    .clink:focus-visible .clink-v::after {
+      opacity: 1;
+      transform: none;
+      color: var(--accent)
+    }
+
+    .clink:hover .clink-v,
+    .clink:focus-visible .clink-v {
+      transform: translateX(-16px);
+    }
+
+    .clink-v {
+      transition: transform .35s cubic-bezier(.16, 1, .3, 1)
+    }
+
+    /* footer: live Lagos time */
+    .foot-time {
+      font-variant-numeric: tabular-nums
+    }
+
+    @media (max-width: 600px) {
+      .foot {
+        gap: 16px
+      }
+
+      .foot-place {
+        text-align: right;
+        white-space: nowrap
+      }
+
+      .foot-time {
+        display: block
+      }
+
+      .foot-sep {
+        display: none
+      }
+    }
+
+    .foot-colon {
+      animation: footBlink 2s steps(1, end) infinite
+    }
+
+    @keyframes footBlink {
+      50% {
+        opacity: .25
+      }
+    }
+
+    @media (hover: none) {
+      .clink-v::after {
+        display: none
+      }
+
+      .clink:hover .clink-v {
+        transform: none
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      #navAbout::after,
+      .clink-v,
+      .clink-v::after {
+        transition: none
+      }
+
+      .foot-colon {
+        animation: none
+      }
+    }
   </style>
 </head>
 
@@ -1805,7 +1926,7 @@
 
     <div class="foot">
       <span>&copy; 2026 Abdullahi Oriola &middot; Oriola Abdullahi Adeola</span>
-      <span>Lagos, Nigeria</span>
+      <span class="foot-place">Lagos, Nigeria<span class="foot-time" id="footTime"></span></span>
     </div>
 
   </div>
@@ -1967,6 +2088,24 @@
       window.addEventListener('resize', function () { measure(); frame(); });
       window.addEventListener('load', function () { setTimeout(function () { measure(); frame(); }, 400); });
       setTimeout(function () { measure(); frame(); }, 200);
+    })();
+
+    // Footer: live local time in Lagos, so the page feels lived in
+    (function () {
+      var el = document.getElementById('footTime');
+      if (!el || !window.Intl) return;
+      var fmt;
+      try {
+        fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hour12: false });
+      } catch (e) { return; }
+      function tick() {
+        var parts = fmt.formatToParts(new Date());
+        var h = '', m = '';
+        parts.forEach(function (p) { if (p.type === 'hour') h = p.value; if (p.type === 'minute') m = p.value; });
+        el.innerHTML = '<span class="foot-sep"> &middot; </span>' + h + '<span class="foot-colon">:</span>' + m + ' WAT';
+      }
+      tick();
+      setInterval(tick, 15000);
     })();
 
     // Scroll reveals + stagger — brings the page to life below the hero
