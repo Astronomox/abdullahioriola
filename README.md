@@ -20,13 +20,10 @@ I'm Abdullahi Oriola (Oriola Abdullahi Adeola), a full-stack developer and Data 
 - Dark theme built on CSS variables keyed to a `data-theme` attribute
 - Smooth scrolling with Lenis
 - Scroll reveal animations driven by `IntersectionObserver`
-- A real-time WebGL Rubik's Cube in six black finishes: it scrambles as you scroll, solves itself by the contact section, and can be twisted by hand
-- A dark light field behind the page that reacts to the cursor and takes the colour of each section and project
-- Projects are a deck of cards: scroll, swipe, or use the buttons to deal the front card to the back
-- Falls back to the `cube.mp4` loop without WebGL, and holds still for visitors who prefer reduced motion
+- Background video loop (`cube.mp4`) and a headshot in the hero
 - SEO setup: meta description, canonical URL, Open Graph and Twitter cards, and JSON-LD `Person` schema so search engines connect my different name orders
 - Google Search Console verification file in the root
-- Static files only, so it deploys anywhere
+- One static HTML file, so it loads fast and deploys anywhere
 
 ## Files
 
@@ -35,11 +32,7 @@ I'm Abdullahi Oriola (Oriola Abdullahi Adeola), a full-stack developer and Data 
 | `index.html` | The full site: markup, styles and scripts |
 | `headshot.png` | Profile photo |
 | `og-image.png` | Social share preview image |
-| `cube.mp4` | Cube video, used only when WebGL is unavailable |
-| `assets/fx.js`, `assets/fx.css` | Built WebGL bundle and its styles |
-| `assets/site.css` | Nav, snap points and project deck styles |
-| `assets/projects/` | Project screenshots, desktop and phone |
-| `fx/` | Source for the WebGL layer (`cd fx && npm install && npm run build`) |
+| `cube.mp4` | Hero background video |
 | `google994fe38755379abe.html` | Google Search Console verification |
 | `Cool with cracks and all` | An alternate full version of the page (HTML without an extension), kept for reference |
 

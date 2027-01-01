@@ -155,6 +155,12 @@
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
+      transform: translateY(0);
+      transition: transform 0.35s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .nav.nav-hidden {
+      transform: translateY(-100%)
     }
 
     [data-theme="dark"] .nav {
@@ -219,7 +225,6 @@
     .hero-scroll {
       position: relative;
       height: 230vh;
-      height: 230svh;
       /* scroll runway for the name->center motion */
       width: 100vw;
       margin-left: calc(50% - 50vw);
@@ -230,7 +235,6 @@
       position: sticky;
       top: 0;
       height: 100vh;
-      height: 100svh;
       overflow: hidden;
     }
 
@@ -420,7 +424,7 @@
 
       /* headshot returns to about */
       .hero-scroll {
-        height: 175svh
+        height: 175vh
       }
 
       .hero-sticky {
@@ -629,13 +633,154 @@
       margin-top: 6px
     }
 
+    /* HORIZONTAL PROJECT GALLERY */
+    .h-projects-outer {
+      position: relative;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      margin-right: calc(50% - 50vw);
+    }
+
+    .h-projects-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .h-projects-track {
+      display: flex;
+      gap: 28px;
+      padding: 0 max(24px, calc(50vw - 330px));
+      will-change: transform;
+    }
+
+    .h-card {
+      flex: 0 0 auto;
+      width: min(440px, 78vw);
+      padding: 36px 32px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--bg-raised);
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color .3s ease, transform .35s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .h-card:hover {
+      border-color: var(--text-dim);
+      transform: translateY(-8px)
+    }
+
+    .h-card-index {
+      font-size: 12.5px;
+      color: var(--text-faint);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .02em
+    }
+
+    .h-card-tag {
+      font-size: 12px;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: .05em
+    }
+
+    .h-card-name {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center
+    }
+
+    .h-card-name::after {
+      content: "\2192";
+      display: inline-block;
+      margin-left: 9px;
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity .3s ease, transform .3s cubic-bezier(.16, 1, .3, 1);
+      color: var(--text-faint);
+    }
+
+    .h-card:hover .h-card-name::after {
+      opacity: 1;
+      transform: translateX(0)
+    }
+
+    .h-card-desc {
+      font-size: 14.5px;
+      color: var(--text-dim);
+      line-height: 1.65;
+      flex: 1
+    }
+
+    .h-card-stack {
+      font-size: 12.5px;
+      color: var(--text-faint)
+    }
+
+    .h-progress-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 36px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      z-index: 3;
+    }
+
+    .h-progress-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background .25s ease, width .25s ease, border-radius .25s ease;
+    }
+
+    .h-progress-dot.active {
+      background: var(--text);
+      width: 20px;
+      border-radius: 3px
+    }
+
     .m-projects-list {
       display: none
     }
 
     @media(max-width:760px) {
+      .h-projects-outer {
+        display: block
+      }
+
+      /* horizontal gallery now ON for mobile */
       .m-projects-list {
         display: none
+      }
+
+      .h-sticky,
+      .h-projects-sticky {
+        height: 100svh
+      }
+
+      .h-card {
+        width: 82vw;
+        padding: 24px 22px;
+        border-radius: 16px
+      }
+
+      .h-card-name {
+        font-size: 20px
+      }
+
+      .h-card-desc {
+        font-size: 14px
       }
     }
 
@@ -760,12 +905,6 @@
       color: var(--text-faint);
       margin-top: 2px;
       margin-bottom: 8px
-    }
-
-    .edu-link {
-      color: inherit;
-      text-decoration: underline;
-      text-underline-offset: 3px;
     }
 
     .edu-desc {
@@ -971,12 +1110,10 @@
       top: 0;
       left: 0;
       height: 2px;
-      width: 100%;
-      transform: scaleX(0);
-      transform-origin: left;
+      width: 0%;
       background: var(--text);
       z-index: 200;
-      will-change: transform;
+      will-change: width;
     }
 
     /* HEADSHOT LIGHTBOX */
@@ -1235,11 +1372,11 @@
     }
 
     /* nav About: hairline underline draws in from the left */
-    .nav-links a[data-nav] {
+    #navAbout {
       position: relative
     }
 
-    .nav-links a[data-nav]::after {
+    #navAbout::after {
       content: "";
       position: absolute;
       left: 0;
@@ -1252,8 +1389,8 @@
       transition: transform .35s cubic-bezier(.16, 1, .3, 1)
     }
 
-    .nav-links a[data-nav]:hover::after,
-    .nav-links a[data-nav]:focus-visible::after {
+    #navAbout:hover::after,
+    #navAbout:focus-visible::after {
       transform: scaleX(1)
     }
 
@@ -1338,7 +1475,7 @@
 
     @media (prefers-reduced-motion: reduce) {
 
-      .nav-links a[data-nav]::after,
+      #navAbout::after,
       .clink-v,
       .clink-v::after {
         transition: none
@@ -1407,8 +1544,6 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="assets/site.css">
-  <link rel="stylesheet" href="assets/fx.css">
 </head>
 
 <body>
@@ -1422,15 +1557,13 @@
       <div class="nav-inner">
         <a href="#" class="nav-name" id="navHome">Abdullahi Oriola</a>
         <div class="nav-links">
-          <a href="#about" data-nav="about">About</a>
-          <a href="#projects" data-nav="projects">Projects</a>
-          <a href="#contact" data-nav="contact">Contact</a>
-          <a href="https://github.com/Astronomox" target="_blank" rel="noopener" class="nav-icon-link" aria-label="GitHub">
+          <a href="#about" id="navAbout">About</a>
+          <a href="https://github.com/Astronomox" target="_blank" rel="noopener" class="nav-icon-link">
             <svg viewBox="0 0 16 16" fill="currentColor">
               <path
                 d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
             </svg>
-            <span>GitHub</span>
+            GitHub
           </a>
         </div>
       </div>
@@ -1438,12 +1571,11 @@
 
     <!-- HERO -->
     <div class="hero-scroll" id="heroScroll">
-      <i class="snap"></i><i class="snap snap-end"></i>
       <div class="hero-sticky">
         <div class="hero-stage">
           <h1 class="hero-name" id="heroName"><span class="intro">Abdullahi Oriola</span></h1>
           <div class="hero-cube" id="heroCube">
-            <video data-src="cube.mp4" loop muted playsinline preload="none"></video>
+            <video src="cube.mp4" autoplay loop muted playsinline preload="auto"></video>
             <img src="headshot.png" alt="Abdullahi Oriola" class="hero-cube-shot">
           </div>
           <div class="hero-meta" id="heroMeta">
@@ -1471,7 +1603,7 @@
     <section id="about">
       <div class="about-top">
         <img src="headshot.png" alt="Abdullahi Oriola" class="headshot" id="headshotEl">
-        <div class="about-cube"><video data-src="cube.mp4" loop muted playsinline preload="none"></video></div>
+        <div class="about-cube"><video src="cube.mp4" autoplay loop muted playsinline preload="auto"></video></div>
         <div>
           <div class="role-line">Full-stack developer &middot; Data Science student &middot; Lagos, Nigeria</div>
         </div>
@@ -1497,7 +1629,7 @@
         <div class="exp-body">
           <div class="exp-head">
             <div class="exp-role">Software Engineer Trainee</div>
-            <div class="exp-time">Jun 2026 - Dec 2026</div>
+            <div class="exp-time">May 2026 - Present</div>
           </div>
           <div class="exp-co">Nithub &middot; HatchDev 4.0 by NITHUB x Moniepoint &middot; Lagos</div>
           <div class="exp-desc">
@@ -1554,7 +1686,7 @@
       </div>
 
       <div class="exp-item">
-        <div class="exp-logo"><span>YD</span><img src="logos/yayodigital.png" alt="YAYODIGITAL logo" loading="lazy" onerror="this.remove()"></div>
+        <div class="exp-logo"><span>YD</span><img src="https://media.licdn.com/dms/image/v2/D4D0BAQFxSA1KY6w_QA/company-logo_100_100/B4DZ.d1fVOJwAQ-/0/1785059483866?e=1797465600&amp;v=beta&amp;t=RSpQIPhTn5EMZreYQzU71zPJyMmuOjnUwzTboRFBegQ" alt="YAYODIGITAL logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
         <div class="exp-body">
           <div class="exp-head">
             <div class="exp-role">Search Engine Optimization Specialist</div>
@@ -1636,94 +1768,80 @@
       </div>
     </section>
 
-    <!-- PROJECTS: a pinned deck. Scrolling deals the front card to the back. -->
-    <div class="deck-outer" id="projects">
-      <div class="deck-sticky" id="deckSticky">
-        <div class="deck-head">
-          <h2 class="sec-title">Selected projects</h2>
-          <div class="deck-count" id="deckCount" aria-live="polite"></div>
-        </div>
-        <div class="deck" id="deck">
+    <!-- PROJECTS (horizontal pinned gallery) -->
+    <section id="projects" style="padding-bottom:0">
+      <h2 class="sec-title">Selected projects</h2>
+    </section>
+
+    <div class="h-projects-outer" id="hProjectsOuter">
+      <div class="h-projects-sticky" id="hProjectsSticky">
+        <div class="h-projects-track" id="hProjectsTrack">
 
           <a href="https://pyupcheck.vercel.app" target="_blank" rel="noopener" class="h-card">
-            <div class="h-card-media"><picture><source media="(max-width: 760px)" srcset="assets/projects/pyupcheck-phone.webp"><img src="assets/projects/pyupcheck.webp" alt="pyupcheck homepage" width="1280" height="800" loading="lazy" decoding="async"></picture></div>
-            <div class="h-card-body">
+            <div class="h-card-index">01 / 07</div>
             <div class="h-card-tag">Dev tools</div>
             <div class="h-card-name">pyupcheck</div>
             <div class="h-card-desc">CLI that tells you if upgrading a Python dependency will break your code, before
               you upgrade it. Scans your codebase for real usages, diffs changelogs between versions, and flags breaking
               or deprecated APIs, with CI-ready exit codes. Published on PyPI.</div>
             <div class="h-card-stack">Python &middot; Click &middot; Rich &middot; PyPI</div>
-            </div>
           </a>
 
           <a href="https://cheerthekids1.vercel.app" target="_blank" rel="noopener" class="h-card">
-            <div class="h-card-media"><picture><source media="(max-width: 760px)" srcset="assets/projects/cheerthekids-phone.webp"><img src="assets/projects/cheerthekids.webp" alt="Cheer The Kids homepage" width="1280" height="800" loading="lazy" decoding="async"></picture></div>
-            <div class="h-card-body">
+            <div class="h-card-index">02 / 07</div>
             <div class="h-card-tag">Nonprofit</div>
             <div class="h-card-name">Cheer The Kids</div>
             <div class="h-card-desc">Official website for Cheer The Kids, an NGO giving children in Southwest Nigeria
               hope, joy and self-belief. Built pro bono, with editable content, volunteer and contact forms, and
               card donations.</div>
             <div class="h-card-stack">Next.js &middot; Sanity &middot; Supabase &middot; Paystack</div>
-            </div>
           </a>
 
           <a href="https://dermaflow-zeta.vercel.app" target="_blank" rel="noopener" class="h-card">
-            <div class="h-card-media"><picture><source media="(max-width: 760px)" srcset="assets/projects/dermaflow-phone.webp"><img src="assets/projects/dermaflow.webp" alt="Dermaflow AI homepage" width="1280" height="800" loading="lazy" decoding="async"></picture></div>
-            <div class="h-card-body">
+            <div class="h-card-index">03 / 07</div>
             <div class="h-card-tag">Healthtech</div>
             <div class="h-card-name">Dermaflow AI</div>
             <div class="h-card-desc">AI skin health diagnostic platform with heatmap explainability, a Bio-LLM chatbot,
               and an oncology triage system. Built solo to address the cost barrier of dermatologist visits in Nigeria.
             </div>
             <div class="h-card-stack">Next.js &middot; Gemini AI &middot; Python</div>
-            </div>
           </a>
 
           <a href="https://echo-journal-app.vercel.app" target="_blank" rel="noopener" class="h-card">
-            <div class="h-card-media"><picture><source media="(max-width: 760px)" srcset="assets/projects/echojournal-phone.webp"><img src="assets/projects/echojournal.webp" alt="EchoJournal homepage" width="1280" height="800" loading="lazy" decoding="async"></picture></div>
-            <div class="h-card-body">
+            <div class="h-card-index">04 / 07</div>
             <div class="h-card-tag">AI Journal</div>
             <div class="h-card-name">EchoJournal</div>
             <div class="h-card-desc">AI journaling app with voice transcription, Echo Mode pattern recognition across
               past entries, and mood sentiment tracking with visualisations.</div>
             <div class="h-card-stack">Next.js &middot; Firebase &middot; Gemini AI</div>
-            </div>
           </a>
 
           <a href="https://bizpadi.vercel.app" target="_blank" rel="noopener" class="h-card">
-            <div class="h-card-media"><picture><source media="(max-width: 760px)" srcset="assets/projects/bizpadi-phone.webp"><img src="assets/projects/bizpadi.webp" alt="BizPadi homepage" width="1280" height="800" loading="lazy" decoding="async"></picture></div>
-            <div class="h-card-body">
+            <div class="h-card-index">05 / 07</div>
             <div class="h-card-tag">AI / Fintech</div>
             <div class="h-card-name">BizPadi</div>
             <div class="h-card-desc">AI business companion that matches Nigerian SMEs to grants, loans, and support
               programmes (TEF, BOI, SMEDAN) entirely over WhatsApp.</div>
             <div class="h-card-stack">Next.js &middot; WhatsApp API &middot; Gemini AI</div>
-            </div>
           </a>
 
           <a href="https://tenda-delta.vercel.app" target="_blank" rel="noopener" class="h-card">
-            <div class="h-card-media"><picture><source media="(max-width: 760px)" srcset="assets/projects/tenda-phone.webp"><img src="assets/projects/tenda.webp" alt="Tenda homepage" width="1280" height="800" loading="lazy" decoding="async"></picture></div>
-            <div class="h-card-body">
+            <div class="h-card-index">06 / 07</div>
             <div class="h-card-tag">SME tools</div>
             <div class="h-card-name">Tenda</div>
             <div class="h-card-desc">Customer retention platform for Nigerian merchants: tracks sales and lapsed
               customers, auto-generates WhatsApp follow-up prompts, and surfaces revenue trends.</div>
             <div class="h-card-stack">Next.js &middot; Supabase</div>
-            </div>
           </a>
 
           <a href="https://slide-iq.vercel.app" target="_blank" rel="noopener" class="h-card">
-            <div class="h-card-media"><picture><source media="(max-width: 760px)" srcset="assets/projects/slideiq-phone.webp"><img src="assets/projects/slideiq.webp" alt="SlideIQ homepage" width="1280" height="800" loading="lazy" decoding="async"></picture></div>
-            <div class="h-card-body">
+            <div class="h-card-index">07 / 07</div>
             <div class="h-card-tag">Edtech / AI</div>
             <div class="h-card-name">SlideIQ</div>
             <div class="h-card-desc">AI quiz generator that turns any lecture file into a full exam. MCQ, theory
               questions, and personality-voiced feedback, entirely in the browser. 8 lecturer personalities, quiz
               history, and PDF/DOCX export.</div>
             <div class="h-card-stack">React &middot; Vite &middot; Gemini AI &middot; Firebase &middot; WebGL</div>
-            </div>
           </a>
 
           <!-- <a href="https://verifyai-hr.vercel.app" target="_blank" rel="noopener" class="h-card">
@@ -1735,11 +1853,7 @@
         </a> -->
 
         </div>
-        <div class="deck-controls">
-          <button type="button" id="deckPrev" aria-label="Previous project"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
-          <div class="deck-dots" id="deckDots" aria-hidden="true"></div>
-          <button type="button" id="deckNext" aria-label="Next project"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg></button>
-        </div>
+        <div class="h-progress-wrap" id="hProgressWrap"></div>
       </div>
     </div>
 
@@ -1904,26 +2018,17 @@
 
       <div class="edu-item">
         <div class="edu-deg">HatchDev Software Engineering Track</div>
-        <div class="edu-meta">NITHUB, Lagos &middot; Jun 2026 – Dec 2026</div>
+        <div class="edu-meta">NITHUB, Lagos &middot; Jun 2026 – Dec 2026 (Expected)</div>
         <div class="edu-desc">6-month software engineering training programme, undertaken ahead of an upcoming industry
           internship track.</div>
       </div>
 
       <div class="edu-item">
-        <div class="edu-deg">YTA Internship Programme, Website Experience</div>
-        <div class="edu-meta">YAYODIGITAL (Remote) &middot; Certificate of Participation &middot; Jan 2027 &middot; ID
-          YTA-2026-WEB-003</div>
-        <div class="edu-desc">Practical exposure to industry tools, professional workflows and real business challenges.
-          <a class="edu-link" href="certificates/yayodigital-internship.pdf" target="_blank" rel="noopener">View certificate</a></div>
-      </div>
-
-      <div class="edu-item">
         <div class="edu-deg">Certified Python Developer</div>
-        <div class="edu-meta">DataMites / IABAC (Remote) &middot; Nov 2023 – Mar 2024 &middot; Certified May 2024 &middot; License
+        <div class="edu-meta">Datamites / IABAC, India (Remote) &middot; Nov 2023 – Mar 2024 &middot; License
           IAB1120173975</div>
-        <div class="edu-desc">Intensive Python, data science fundamentals, and applied machine learning coursework,
-          followed by an internship phase with assessed Python projects.
-          <a class="edu-link" href="certificates/iabac-certified-python-developer.pdf" target="_blank" rel="noopener">View certificate</a></div>
+        <div class="edu-desc">Intensive Python, data science fundamentals, and applied machine learning coursework.
+        </div>
       </div>
     </section>
 
@@ -1954,26 +2059,11 @@
       </div>
     </section>
 
-    <!-- CUBE (shown only when WebGL is running) -->
-    <div class="cube-stage" id="cubeStage">
-      <div class="cube-note">
-        <button type="button" id="cubeSolve">Solve it</button>
-      </div>
-    </div>
-
     <div class="foot">
-      <span>&copy; 2027 Abdullahi Oriola &middot; Oriola Abdullahi Adeola</span>
+      <span>&copy; 2026 Abdullahi Oriola &middot; Oriola Abdullahi Adeola</span>
       <span class="foot-place">Lagos, Nigeria<span class="foot-time" id="footTime"></span></span>
     </div>
 
-  </div>
-
-  <!-- HEADSHOT LIGHTBOX (single reusable overlay, appended at top level so it
-     always stacks above everything regardless of transforms elsewhere) -->
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo of Abdullahi Oriola"
-    aria-hidden="true">
-    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
-    <img src="" alt="" class="lightbox-img" id="lightboxImg">
   </div>
 
   <script>
@@ -1983,263 +2073,156 @@
       try { localStorage.setItem('portfolio-theme', 'dark'); } catch (e) { }
     })();
 
-    // One scroll engine. Everything that follows the page reads from here, once per frame.
-    // Geometry is cached and only re-measured when the layout really changes, never
-    // because a phone's address bar slid in or out.
-    var page = (function () {
-      var touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-      var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var root = document.documentElement, subs = [], remeasure = [], queued = false, width = 0;
-      if (touch) root.classList.add('touch');
-      var api = { y: window.scrollY, touch: touch, still: still, vh: 0, max: 1, locked: false };
-
-      function measure() {
-        width = root.clientWidth;
-        api.vh = document.querySelector('.hero-sticky').offsetHeight;   // 100svh in px: constant
-        api.max = Math.max(1, root.scrollHeight - window.innerHeight);
-        remeasure.forEach(function (f) { f(); });
-        wake();
-      }
-      function tick() {
-        queued = false;
-        if (api.locked) return;
-        api.y = Math.max(0, window.scrollY);
-        var again = false;
-        subs.forEach(function (f) { if (f(api.y)) again = true; });
-        if (again) wake();
-      }
-      function wake() { if (!queued) { queued = true; requestAnimationFrame(tick); } }
-
-      api.onFrame = function (f) { subs.push(f); };
-      api.onMeasure = function (f) { remeasure.push(f); };
-      api.wake = wake;
-      api.measure = measure;
-      api.top = function (el) { return el.getBoundingClientRect().top + window.scrollY; };
-      api.go = function (y) {
-        y = Math.max(0, Math.round(y));
-        if (window.__lenis) window.__lenis.scrollTo(y, { duration: 1.1 });
-        else window.scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' });
-      };
-      window.addEventListener('scroll', wake, { passive: true });
-      window.addEventListener('resize', function () {
-        if (touch && root.clientWidth === width) { api.max = Math.max(1, root.scrollHeight - window.innerHeight); return; }
-        measure();
-      });
-      if (window.ResizeObserver) new ResizeObserver(measure).observe(document.querySelector('.wrap'));
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
-      window.addEventListener('load', measure);
-      window.__page = api;
-      return api;
-    })();
-
-    // Nav: always there, and it knows where you are
     (function () {
-      var nav = document.querySelector('.nav');
+      function navOffset() {
+        var nav = document.querySelector('.nav');
+        return nav ? nav.offsetHeight : 0;
+      }
+      function goTo(y) {
+        if (window.__lenis && typeof window.__lenis.scrollTo === 'function') {
+          window.__lenis.scrollTo(y);
+        } else {
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      }
+      function toTop(e) {
+        e.preventDefault();
+        goTo(0);
+      }
+      function toAbout(e) {
+        e.preventDefault();
+        var section = document.getElementById('about');
+        if (!section) return goTo(0);
+        var y = section.getBoundingClientRect().top + window.pageYOffset - navOffset();
+        goTo(Math.max(0, y));
+      }
       var home = document.getElementById('navHome');
-      var links = [].slice.call(nav.querySelectorAll('[data-nav]'));
-      var spots = [];
-      var order = ['about', 'experience', 'projects', 'projects-more', 'client-work', 'skills', 'education', 'contact'];
-      page.onMeasure(function () {
-        spots = order.map(function (id) { var el = document.getElementById(id); return { id: id, y: page.top(el) }; });
-      });
-      home.addEventListener('click', function (e) { e.preventDefault(); page.go(0); });
-      links.forEach(function (a) {
-        a.addEventListener('click', function (e) {
-          e.preventDefault();
-          var el = document.getElementById(a.getAttribute('data-nav'));
-          // the deck fills the screen and leaves its own room for the nav
-          page.go(page.top(el) - (el.id === 'projects' ? 0 : nav.offsetHeight - 8));
-        });
-      });
-      var now = null;
-      page.onFrame(function (y) {
-        var at = '';
-        spots.forEach(function (s) { if (s.y < y + page.vh * .4) at = s.id; });
-        if (y >= page.max - 4) at = 'contact';
-        if (at === 'projects-more' || at === 'client-work') at = 'projects';
-        if (at === now) return;
-        now = at;
-        links.forEach(function (a) {
-          if (a.getAttribute('data-nav') === at) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-        });
-      });
+      var about = document.getElementById('navAbout');
+      if (home) home.addEventListener('click', toTop);
+      if (about) about.addEventListener('click', toAbout);
     })();
 
-    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
-    // Hero: the name slides from the left and grows to the centre.
-    // The text is laid out once at its largest size and only ever scaled by the GPU.
+    // Hero: name slides from left → scales to center on scroll
     (function () {
       var scroll = document.getElementById('heroScroll');
       var name = document.getElementById('heroName');
       var cube = document.getElementById('heroCube');
       var meta = document.getElementById('heroMeta');
-      var mobile = window.matchMedia('(max-width:760px)');
-      var left = 0, width = 0, big = 1, run = 1, shown = -1;
+      if (!scroll || !name) return;
 
-      page.onMeasure(function () {
+      var mobile = window.matchMedia('(max-width:760px)');
+      var W0 = 0, L0 = 0, F0 = 0;
+
+      function measure() {
+        // reset any inline overrides to read natural geometry
         name.style.transform = 'none';
         name.style.fontSize = '';
-        var base = name.offsetWidth, size = parseFloat(getComputedStyle(name).fontSize);
-        left = name.getBoundingClientRect().left;
-        big = Math.min(1.9, (document.documentElement.clientWidth * 0.82) / base);
-        name.style.fontSize = (size * big) + 'px';
-        width = name.offsetWidth;
-        run = scroll.offsetHeight - page.vh;
-        shown = -1;
-      });
+        var r = name.getBoundingClientRect();
+        W0 = r.width;
+        L0 = r.left;   // left edge in viewport at rest
+        F0 = parseFloat(window.getComputedStyle(name).fontSize);
+      }
+
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
       function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
-      page.onFrame(function (y) {
-        var want = clamp(y / run, 0, 1);
-        if (want === shown) return false;
-        // touch scrolling arrives in uneven steps; a short glide hides them
-        var p = (shown < 0 || !page.touch) ? want : shown + (want - shown) * .34;
-        if (Math.abs(want - p) < .0008) p = want;
-        shown = p;
-        var e = ease(p), scale = (1 + (big - 1) * e) / big;
-        var x = (document.documentElement.clientWidth / 2 - left - width * scale / 2) * e;
-        var rise = mobile.matches ? page.vh * .18 * (1 - e) : 0;
-        name.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + rise.toFixed(2) + 'px,0) scale(' + scale.toFixed(5) + ')';
-        if (p > .005) {
-          cube.style.setProperty('opacity', clamp(1 - p * 2.4, 0, 1), 'important');
-          meta.style.setProperty('opacity', clamp(1 - p * 5, 0, 1), 'important');
-          cube.style.visibility = p > .45 ? 'hidden' : '';     // never catch taps once it has faded
+      function frame() {
+        var top = scroll.getBoundingClientRect().top;
+        var runway = scroll.offsetHeight - window.innerHeight;
+        var p = clamp(-top / runway, 0, 1);
+        var e = ease(p);
+
+        var vw = window.innerWidth;
+        var maxScale = Math.min(1.9, (vw * 0.82) / W0);   // don't overflow viewport
+        var scale = 1 + (maxScale - 1) * e;
+
+        // grow the actual font-size (crisp at every step) instead of CSS-scaling the box
+        name.style.fontSize = (F0 * scale) + 'px';
+
+        // keep the growing box centered horizontally (width tracks font-size ~linearly)
+        var tx = (vw / 2) - L0 - (W0 * scale) / 2;
+        // on mobile the name also rises from low toward center as it grows
+        var riseY = mobile.matches ? (window.innerHeight * 0.18) * (1 - e) : 0;
+        name.style.transform = 'translateX(' + (tx * e) + 'px) translateY(' + riseY + 'px)';
+
+        var fade = clamp(1 - p * 2.4, 0, 1);
+        var metaFade = clamp(1 - p * 5, 0, 1);   // meta clears fast so it never collides with the rising name
+        if (p > 0.005) {
+          if (cube) cube.style.setProperty('opacity', fade, 'important');
+          if (meta) meta.style.setProperty('opacity', metaFade, 'important');
         } else {
-          cube.style.removeProperty('opacity'); meta.style.removeProperty('opacity'); cube.style.visibility = '';
+          // let the load-in animation play at rest
+          if (cube) cube.style.removeProperty('opacity');
+          if (meta) meta.style.removeProperty('opacity');
         }
-        cube.style.transform = mobile.matches
-          ? 'translate3d(-50%, calc(-50% + ' + (p * 60) + 'px), 0)'
-          : 'translate3d(0, calc(-50% + ' + (p * 70) + 'px), 0)';
-        return p !== want;
-      });
+
+        // parallax: cube drifts slower than the scroll
+        if (cube) {
+          if (mobile.matches) {
+            cube.style.transform = 'translate(-50%, calc(-50% + ' + (p * 60) + 'px))';
+          } else {
+            cube.style.transform = 'translateY(calc(-50% + ' + (p * 70) + 'px))';
+          }
+        }
+      }
+
+      function init() { measure(); frame(); }
+      window.addEventListener('scroll', frame, { passive: true });
+      window.addEventListener('resize', init);
+      // re-measure after fonts/intro settle
+      window.addEventListener('load', function () { setTimeout(init, 400); });
+      setTimeout(init, 200);
     })();
 
-    // Project deck. One number, `r`, says how many cards have been dealt to the back.
-    // Every card's place is a pure function of r, so scrolling, swiping and the buttons
-    // can all drive it and interrupt each other without anything jumping.
+    // Horizontal pinned project gallery — vertical scroll drives horizontal pan
     (function () {
-      var outer = document.getElementById('projects');
-      var deck = document.getElementById('deck');
-      var cards = [].slice.call(deck.querySelectorAll('.h-card'));
-      var count = document.getElementById('deckCount'), dotsEl = document.getElementById('deckDots');
-      var n = cards.length, top = 0, step = 1, w = 1, idx = null;
-      var r = 0, v = 0, target = 0, side = -1, last = 0, front = -1, drag = null;
-      var DEPTH = 3;
-      function mod(a, b) { return ((a % b) + b) % b; }
+      var outer = document.getElementById('hProjectsOuter');
+      var sticky = document.getElementById('hProjectsSticky');
+      var track = document.getElementById('hProjectsTrack');
+      var dots = document.getElementById('hProgressWrap');
+      if (!outer || !sticky || !track) return;
 
-      cards.forEach(function () { dotsEl.appendChild(document.createElement('i')); });
-      var dots = dotsEl.children;
-      cards.forEach(function (c) { c.draggable = false; c.querySelector('img').draggable = false; });
-      outer.style.setProperty('--steps', page.still ? 0 : n - 1);
-      if (!page.still) for (var i = 0; i < n; i++) {
-        var s = document.createElement('i'); s.className = 'snap'; s.style.top = 'calc(var(--step) * ' + i + ')'; outer.appendChild(s);
-      }
+      var mobile = window.matchMedia('(max-width:760px)');
+      var maxScroll = 0;
+      var cards = track.querySelectorAll('.h-card');
 
-      page.onMeasure(function () {
-        top = page.top(outer); w = deck.offsetWidth;
-        step = Math.max(1, (outer.offsetHeight - page.vh) / Math.max(1, n - 1));
-      });
-
-      function place(c, x, y, rot, scale, z, shade) {
-        c.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) rotate(' + rot.toFixed(3) + 'deg) scale(' + scale.toFixed(4) + ')';
-        c.style.zIndex = z;
-        c.style.setProperty('--shade', shade.toFixed(3));
-      }
-      var lift = window.innerHeight < 560 ? 9 : 15;
-      function draw() {
-        for (var i = 0; i < n; i++) {
-          var s = mod(i - r, n);
-          if (s > n - 1) {
-            // dealing: out to one side, clear of the pack, then in behind it
-            var u = n - s, a = Math.sin(Math.PI * u), d = DEPTH * u * u * (3 - 2 * u);
-            place(cards[i], side * a * w * 1.06, -d * lift - a * 10, side * a * 7, 1 - d * .05, u < .5 ? 50 : 1, u < .5 ? 0 : clamp(d * .2, 0, .6));
-          } else {
-            var k = Math.min(s, DEPTH);
-            place(cards[i], 0, -k * lift, 0, 1 - k * .05, 40 - Math.ceil(s), clamp(k * .2, 0, .6));
-          }
-        }
-        var f = mod(Math.round(r), n);
-        if (f !== front) {
-          front = f;
-          cards.forEach(function (c, i) { c.classList.toggle('front', i === f); dots[i].className = i === f ? 'on' : ''; });
-          count.textContent = (f + 1) + ' of ' + n;
-          api.front = f;
-        }
-      }
-      var api = window.__deck = { front: 0 };
-
-      function turn(by) {
-        side = -1;
-        target += by;
-        if (page.still) { r = target; draw(); return; }
-        last = 0; page.wake();
-      }
-
-      page.onFrame(function (y) {
-        // scrolling through the pinned stretch deals one card per step
-        if (!page.still) {
-          var raw = (y - top) / step, at = clamp(Math.round(raw), 0, n - 1);
-          if (idx === null) { idx = at; r = target = at; draw(); }
-          // a little stickiness, so resting on a boundary can't flicker between two cards
-          else if (at !== idx && Math.abs(raw - idx) > .56) { if (!drag) { target += at - idx; idx = at; if (!drag) side = -1; } }
-        } else if (idx === null) { idx = 0; draw(); }
-        if (drag || (r === target && v === 0)) { last = 0; return false; }
-        var now = performance.now(), dt = last ? Math.min(.034, (now - last) / 1000) : .016; last = now;
-        // critically damped: quick, no wobble, and safe to retarget mid-flight
-        var k = 11 + Math.min(8, Math.abs(target - r) * 2.5);
-        for (var j = 0; j < 4; j++) { v += (-k * k * (r - target) - 2 * k * v) * dt / 4; r += v * dt / 4; }
-        if (Math.abs(r - target) < .0006 && Math.abs(v) < .01) { r = target; v = 0; }
-        draw();
-        return r !== target || v !== 0;
-      });
-
-      document.getElementById('deckNext').addEventListener('click', function () { turn(1); });
-      document.getElementById('deckPrev').addEventListener('click', function () { turn(-1); });
-      // keyboard users tab through the cards: bring whichever one has focus to the front
-      cards.forEach(function (c, i) {
-        c.addEventListener('focus', function () {
-          if (!c.matches(':focus-visible')) return;
-          var by = mod(i - mod(target, n), n); if (by > n / 2) by -= n;
-          if (by) turn(by);
+      // build dot indicators
+      if (dots) {
+        cards.forEach(function (_, i) {
+          var d = document.createElement('div');
+          d.className = 'h-progress-dot' + (i === 0 ? ' active' : '');
+          dots.appendChild(d);
         });
-      });
+      }
+      var dotEls = dots ? dots.querySelectorAll('.h-progress-dot') : [];
 
-      // swipe: the card sits under your finger and goes the way you throw it
-      var moved = false;
-      deck.addEventListener('pointerdown', function (e) {
-        moved = false;
-        if (e.button || !e.target.closest('.h-card.front')) return;
-        drag = null;
-        var d = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, t: e.timeStamp, vx: 0, on: false };
-        function move(ev) {
-          if (ev.pointerId !== d.id) return;
-          var dx = ev.clientX - d.x, dy = ev.clientY - d.y;
-          if (!d.on) {
-            if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
-            d.on = moved = true; drag = d; r = target; v = 0; d.x = ev.clientX; dx = 0;
-            try { deck.setPointerCapture(d.id); } catch (err) { }
-            deck.classList.add('dragging');
-          }
-          var dt = Math.max(1, ev.timeStamp - d.t); d.vx = d.vx * .5 + (ev.clientX - d.lx) / dt * .5; d.lx = ev.clientX; d.t = ev.timeStamp;
-          if (dx) side = dx > 0 ? 1 : -1;
-          r = target + Math.asin(Math.min(1, Math.abs(dx) / (w * 1.06))) / Math.PI;
-          draw();
+      function measure() {
+        var trackW = track.scrollWidth;
+        var viewW = sticky.clientWidth;
+        maxScroll = Math.max(0, trackW - viewW);
+        outer.style.height = (maxScroll + window.innerHeight) + 'px';
+      }
+
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+      function frame() {
+        if (maxScroll <= 0) return;
+        var top = outer.getBoundingClientRect().top;
+        var p = clamp(-top / maxScroll, 0, 1);
+        track.style.transform = 'translateX(' + (-p * maxScroll) + 'px)';
+
+        if (dotEls.length) {
+          var active = Math.round(p * (dotEls.length - 1));
+          dotEls.forEach(function (d, i) {
+            d.classList.toggle('active', i === active);
+          });
         }
-        function up(ev) {
-          if (ev.pointerId !== d.id) return;
-          window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-          deck.classList.remove('dragging');
-          if (!d.on) return;
-          drag = null; last = 0;
-          var dx = ev.clientX - d.x, fling = ev.timeStamp - d.t < 80 && Math.abs(d.vx) > .35 && d.vx * dx > 0;
-          if (ev.type === 'pointerup' && (Math.abs(dx) > w * .24 || fling)) { target += 1; v = Math.min(4, Math.abs(d.vx) * 1.5); }
-          page.wake();
-        }
-        window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-      });
-      deck.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-      deck.addEventListener('dragstart', function (e) { e.preventDefault(); });
+      }
+
+      window.addEventListener('scroll', frame, { passive: true });
+      window.addEventListener('resize', function () { measure(); frame(); });
+      window.addEventListener('load', function () { setTimeout(function () { measure(); frame(); }, 400); });
+      setTimeout(function () { measure(); frame(); }, 200);
     })();
 
     // Footer: live local time in Lagos, so the page feels lived in
@@ -2290,32 +2273,45 @@
     // Scroll progress bar
     (function () {
       var bar = document.getElementById('scrollProgress');
-      if (bar) page.onFrame(function (y) { bar.style.transform = 'scaleX(' + clamp(y / page.max, 0, 1).toFixed(4) + ')'; });
+      if (!bar) return;
+      function update() {
+        var doc = document.documentElement;
+        var max = doc.scrollHeight - window.innerHeight;
+        var p = max > 0 ? (window.scrollY / max) : 0;
+        bar.style.width = (p * 100).toFixed(2) + '%';
+      }
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
     })();
 
-    // Smooth wheel scrolling (Lenis) for mouse and trackpad only. Phones already scroll
-    // perfectly on their own; they get native CSS snap points instead.
+    // Nav: hide on scroll down, show on scroll up
     (function () {
-      if (page.still || page.touch || typeof window.Lenis !== 'function') return;
-      var lenis = new window.Lenis({ lerp: 0.1, wheelMultiplier: 1 });
+      var nav = document.querySelector('.nav');
+      if (!nav) return;
+      var lastY = window.scrollY, ticking = false;
+
+      function update() {
+        var y = window.scrollY;
+        if (y > lastY && y > 80) { nav.classList.add('nav-hidden'); }
+        else { nav.classList.remove('nav-hidden'); }
+        lastY = y;
+        ticking = false;
+      }
+      window.addEventListener('scroll', function () {
+        if (!ticking) { requestAnimationFrame(update); ticking = true; }
+      }, { passive: true });
+    })();
+
+    // Smooth scroll (Lenis) — the Locomotive signature
+    (function () {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (typeof window.Lenis !== 'function') return;   // CDN not loaded → native scroll
+      var lenis = new window.Lenis({ lerp: 0.09, wheelMultiplier: 1 });
       window.__lenis = lenis; // exposed so the lightbox can pause/resume it
       function raf(t) { lenis.raf(t); requestAnimationFrame(raf); }
       requestAnimationFrame(raf);
-
-      // when the wheel comes to rest near a stop, glide the last bit into place
-      var timer = 0, stops = [];
-      page.onMeasure(function () { stops = [].map.call(document.querySelectorAll('.snap'), function (s) { return Math.round(page.top(s)); }); });
-      window.addEventListener('wheel', function () { clearTimeout(timer); timer = setTimeout(settle, 220); }, { passive: true });
-      function settle() {
-        if (Math.abs(lenis.velocity) > .6) { timer = setTimeout(settle, 80); return; }
-        var y = window.scrollY, best = null;
-        stops.forEach(function (s) { if (best === null || Math.abs(s - y) < Math.abs(best - y)) best = s; });
-        var gap = Math.abs(best - y);
-        if (gap > 2 && gap < page.vh * .3) lenis.scrollTo(best, { duration: .6 });
-      }
     })();
-
-    page.measure();
 
     // Headshot lightbox — click any headshot to view fullscreen
     (function () {
@@ -2355,7 +2351,6 @@
         // scroll lock: fixed-position technique — blocks wheel, touch, and
         // keyboard-driven scroll uniformly, and avoids iOS Safari background scroll
         savedScrollY = window.scrollY || window.pageYOffset || 0;
-        page.locked = true;
         document.documentElement.classList.add('lb-lock');
         document.body.classList.add('lb-lock');
         document.body.style.top = (-savedScrollY) + 'px';
@@ -2379,7 +2374,6 @@
         document.body.classList.remove('lb-lock');
         document.body.style.top = '';
         window.scrollTo(0, savedScrollY);
-        page.locked = false; page.wake();
 
         if (window.__lenis && typeof window.__lenis.start === 'function') window.__lenis.start();
 
@@ -2398,17 +2392,14 @@
     })();
   </script>
 
+  <!-- HEADSHOT LIGHTBOX (single reusable overlay, appended at top level so it
+     always stacks above everything regardless of transforms elsewhere) -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo of Abdullahi Oriola"
+    aria-hidden="true">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
+    <img src="" alt="" class="lightbox-img" id="lightboxImg">
+  </div>
 
-  <script>
-    // No WebGL (or the bundle failed to load): fall back to the original cube video
-    window.__fxFallback = function () {
-      document.querySelectorAll('video[data-src]').forEach(function (v) {
-        v.src = v.getAttribute('data-src'); v.removeAttribute('data-src'); v.autoplay = true;
-        var p = v.play(); if (p && p.catch) p.catch(function () { });
-      });
-    };
-  </script>
-  <script type="module" src="assets/fx.js" onerror="__fxFallback()"></script>
 </body>
 
 </html>
