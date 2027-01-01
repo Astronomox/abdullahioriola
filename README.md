@@ -21,7 +21,7 @@ I'm Abdullahi Oriola (Oriola Abdullahi Adeola), a full-stack developer and Data 
 - Smooth scrolling with Lenis
 - Scroll reveal animations driven by `IntersectionObserver`
 - A real-time WebGL Rubik's Cube in six black finishes: it scrambles as you scroll, solves itself by the contact section, and can be twisted by hand
-- A dark light field behind the page that reacts to the cursor and takes the colour of each section and project
+- Pure black page; the lights on the cube take the colour of each section and project
 - Projects are a deck of cards: scroll, swipe, or use the buttons to deal the front card to the back
 - Falls back to the `cube.mp4` loop without WebGL, and holds still for visitors who prefer reduced motion
 - SEO setup: meta description, canonical URL, Open Graph and Twitter cards, and JSON-LD `Person` schema so search engines connect my different name orders

@@ -91,26 +91,30 @@ export class Cube {
     this.at = 0; this.target = 0; this.live = start;
     this.off = false;
     this.version = 0;   // changes with every arrangement, so a late answer can't be applied to the wrong one
-    this.past = [];     // the visitor's twists: only a ceiling on length, and a spare if the worker can't run
-    this.homing = null; // null, 'solve' (they asked) or 'scroll' (the page moved on)
+    this.past = [];     // the visitor's twists since `base`: only a ceiling on length, and a spare if the worker can't run
+    this.base = 0;      // where on the line they left it
+    this.homing = false; // they asked for it to be solved
+    this.v = 0;         // turns per second along the line
     this.plan = null;   // { version, to, moves }
     this.twist = null; this.queue = []; this.rest = null; this.goal = 0;
     this.brain = null; this.waited = 0;
     this.pose(null, 0);
   }
 
-  get idle() { return !this.twist && !this.queue.length && !this.rest && !this.homing && this.at === this.target; }
+  get idle() { return !this.twist && !this.queue.length && !this.rest && !this.homing && (this.off || this.at === this.target); }
   get solved() { return !this.off && !this.twist && (this.at === 0 || this.at === SOLVED_AT); }
-  get movesHome() { return this.queue.length ? this.queue.length + (this.twist ? 1 : 0) : this.plan?.version === this.version ? this.plan.moves.length : null; }
+  get movesHome() { return this.queue.length ? this.queue.length + (this.twist ? 1 : 0) : this.plan?.version === this.version && this.plan.to === this.target ? this.plan.moves.length : null; }
 
-  seek(index) { this.target = clamp(Math.round(index), 0, SOLVED_AT); }
+  // A turn starts once the page is clearly past it, so resting on a boundary can't make a layer dither.
+  seek(index) { const i = clamp(index, 0, SOLVED_AT); if (i === 0 || i === SOLVED_AT || Math.abs(i - this.target) > .62) this.target = Math.round(i); }
+  resync() { this.jump(this.target); } // only while nobody can see it
   jump(index) {
     this.at = this.target = index; this.live = this.states[index]; this.off = false; this.version++;
-    this.past = []; this.queue = []; this.twist = this.homing = this.plan = this.rest = null;
+    this.past = []; this.queue = []; this.twist = this.plan = this.rest = null; this.homing = false; this.v = 0;
     this.grid.quaternion.identity(); this.pose(null, 0);
   }
-  solve() { if (this.off) { this.homing = 'solve'; this.waited = 0; } }
-  interrupt() { if (this.queue.length || this.homing) { this.queue = []; this.homing = null; } } // a hand on the cube always wins
+  solve() { if (this.off) { this.homing = true; this.waited = 0; } }
+  interrupt() { if (this.queue.length || this.homing) { this.queue = []; this.homing = false; } } // a hand on the cube always wins
 
   // --- by hand ---
   grab(axis, layer) {
@@ -122,27 +126,30 @@ export class Cube {
   drop(velocity) {
     const t = this.twist; if (!t?.held) return;
     t.held = false; t.v = velocity;
-    t.goal = clamp(Math.round((t.angle + clamp(velocity * .12, -.7, .7)) / HALF), -2, 2);
+    // past about a third of the way counts as meant
+    const a = (t.angle + clamp(velocity * .12, -.7, .7)) / HALF;
+    t.goal = clamp(Math.sign(a) * Math.floor(Math.abs(a) + .65), -2, 2);
   }
 
   // Every change of arrangement goes through here, and nowhere else.
   commit(m) {
+    if (!this.off) { this.base = this.at; this.past = []; }
     this.live = turned(this.live, m); this.version++; this.off = true; this.past.push(m);
     this.twist = null; this.pose(null, 0);
-    if (!this.queue.length) this.arrive(this.homing ? this.goal : this.at);
+    if (!this.queue.length) this.homing ? this.arrive(this.goal) : this.arrive(this.target) || this.arrive(this.base);
   }
   // Does `live` match that point of the story, perhaps held in a different hand position?
   arrive(k) {
     const held = heldAs(plain(this.live), plain(this.states[k])); if (!held) return false;
     const Q = quat(held.Q), spun = held.spun.map(i => [i, Q.clone().invert().multiply(this.live[i].r).multiply(this.states[k][i].r.clone().invert())]);
-    this.live = this.states[k]; this.at = k; this.off = false; this.past = []; this.plan = null; this.homing = null; this.version++;
+    this.live = this.states[k]; this.at = k; this.off = false; this.past = []; this.plan = null; this.homing = false; this.v = 0; this.version++;
     if (spun.length || Q.angleTo(new THREE.Quaternion()) > .01) this.rest = { Q, spun, t: 0 }; // turn it back to face front
     this.pose(null, 0);
     return true;
   }
   ask(to) {
     if (this.plan?.version === this.version && this.plan.to === to) return true;
-    this.brain?.({ version: this.version, to, live: plain(this.live), target: plain(this.states[to]), history: to === this.at ? this.past : null }, (moves, version) => { this.plan = { version, to, moves }; });
+    this.brain?.({ version: this.version, to, live: plain(this.live), target: plain(this.states[to]), history: to === this.base ? this.past : null }, (moves, version) => { this.plan = { version, to, moves }; });
     return false;
   }
 
@@ -167,7 +174,7 @@ export class Cube {
       return;
     }
     if (this.queue.length) {
-      const m = this.queue.shift(), pace = this.homing === 'solve' ? .2 : .075;
+      const m = this.queue.shift(), pace = .27;
       this.twist = { axis: m.axis, layer: m.layer, goal: m.turns, fix: m.fix, auto: m, t: 0, dur: pace * (Math.abs(m.turns) === 2 ? 1.35 : 1) };
       return;
     }
@@ -179,22 +186,25 @@ export class Cube {
       return;
     }
     if (this.off) {
-      if (this.at !== this.target && !this.homing) { this.homing = 'scroll'; this.waited = 0; }
-      if (!this.homing) { this.ask(this.at); return; }              // think ahead, so the answer is ready when they want it
-      let to = this.homing === 'solve' ? this.at : this.target;
+      // Scrolling never undoes what a visitor did: it stays as they left it until they ask.
+      let to = this.target;
+      if (!this.homing) { this.ask(to); return; } // think ahead, so the answer is ready when they want it
       if (!this.ask(to)) {
         this.waited += dt; if (this.waited < (this.brain ? 4 : 0)) return;
-        to = this.at; this.plan = { version: this.version, to, moves: wayBack(this.past) }; // no worker on this device
+        to = this.base; this.plan = { version: this.version, to, moves: wayBack(this.past) }; // no worker on this device
       }
       this.goal = to; this.queue = this.plan.moves.slice();
       if (!this.queue.length && !this.arrive(to)) this.jump(to);
       return;
     }
     if (this.at !== this.target) {
-      const gap = Math.abs(this.target - this.at), rate = 4.6 + gap * 3.2; // turns per second
-      const dir = Math.sign(this.target - this.at);
-      let next = this.at + dir * rate * dt;
-      if ((this.target - next) * dir <= 0) next = this.target;
+      // One unhurried turn takes about .6s. When the page gets ahead the pace builds and falls
+      // away again, and the speed itself is eased, so it never lurches.
+      const gap = Math.abs(this.target - this.at), dir = Math.sign(this.target - this.at);
+      const want = dir * Math.min(4.5, 1.7 + .8 * Math.max(0, gap - 1));
+      this.v += (want - this.v) * (1 - Math.exp(-9 * dt));
+      let next = clamp(this.at + this.v * dt, 0, SOLVED_AT);
+      if ((this.target - next) * dir <= 0) { next = this.target; this.v = 0; }
       this.at = next; this.version++;
       const k = Math.min(Math.floor(next), SEQ.length - 1), f = next - k;
       this.live = this.states[k];

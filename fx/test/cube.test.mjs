@@ -11,11 +11,11 @@ for (let game = 0; game < 250; game++) {
   for (let a = 0; a < 60; a++) {
     const k = rnd(10);
     if (k < 5) { c.interrupt(); for (let i = rnd(30); i--;) step(dt()); if (c.grab(rnd(3), rnd(3) - 1)) { for (let i = rnd(6); i--;) { c.drag((Math.random() - .5) * 5); step(dt()); } c.drop((Math.random() - .5) * 20); } }
-    else if (k < 7) c.solve(); else if (k < 9) c.seek(rnd(2) ? SOLVED_AT : SCRAMBLED_AT + rnd(SOLVED_AT - SCRAMBLED_AT)); else c.interrupt();
+    else if (k < 7) c.solve(); else if (k < 9) c.seek(rnd(2) ? SOLVED_AT : SCRAMBLED_AT + rnd(SOLVED_AT - SCRAMBLED_AT)); else rnd(2) ? c.interrupt() : c.resync();
     for (let i = rnd(25); i--;) step(dt());
   }
   if (c.twist?.held) c.drop(0);
-  c.seek(SOLVED_AT); for (let i = 0; i < 20; i++) step(.05); c.solve(); solves++; longest = Math.max(longest, c.queue.length);
+  c.seek(SOLVED_AT); for (let i = 0; i < 200; i++) step(.05); c.solve(); solves++; longest = Math.max(longest, c.queue.length);
   let n = 0; while (!(c.idle && !c.off) && n++ < 3000) step(.03);
   const ok = c.solved && c.cubies.every((g, i) => g.position.distanceTo(c.states[0][i].p) < 1e-6 && Math.abs(g.quaternion.dot(c.states[0][i].r)) > .999999) && Math.abs(c.grid.quaternion.w) > .999999;
   if (!ok) { fails++; console.log('game', game, 'stuck', { off: c.off, homing: c.homing, at: c.at, q: c.queue.length, rest: !!c.rest }); }

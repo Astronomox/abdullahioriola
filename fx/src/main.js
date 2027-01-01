@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { Cube, makeBrain, SCRAMBLED_AT, SOLVED_AT } from './cube.js';
 import { makeStudio, light } from './finishes.js';
-import { Field } from './field.js';
 
 const root = document.documentElement, $ = id => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -11,7 +10,8 @@ const damp = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-k * dt));
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 
-// Two lights per section. Projects borrow each product's own colour.
+// The page is pure black. These two lights only ever fall on the cube: one pair per section,
+// and each project lends its own colours.
 const LIGHT = {
   heroScroll: ['#3f63ff', '#ffb02e'], about: ['#12b9a8', '#3a62ff'], experience: ['#3a62ff', '#14b8b0'],
   'projects-more': ['#ff8a3c', '#3a62ff'], 'client-work': ['#ff8a3c', '#3a62ff'], skills: ['#14b8b0', '#8fd14f'],
@@ -27,9 +27,9 @@ function start() {
   try { r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' }); }
   catch { return false; }
   document.body.prepend(canvas);
-  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.42;
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.42; r.setClearColor(0x000000, 1);
 
-  const scene = new THREE.Scene(), field = new Field(scene), cube = new Cube();
+  const scene = new THREE.Scene(), cube = new Cube();
   scene.environment = makeStudio(r);
   scene.add(cube.root);
   const key = new THREE.DirectionalLight(0xffffff, 1.5), rim = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -40,21 +40,20 @@ function start() {
   const worldH = 2 * DIST * Math.tan(FOV * Math.PI / 360);
 
   const hit = document.createElement('div'); hit.id = 'cubeHit'; hit.setAttribute('aria-hidden', 'true'); document.querySelector('.wrap').appendChild(hit); // shares the page's stacking order, so buttons stay on top
-  const el = { hero: $('heroScroll'), slot: $('heroCube'), about: $('about'), tile: document.querySelector('.about-cube'), exp: $('experience'), deck: $('projects'), sticky: document.querySelector('.hero-sticky'), more: $('projects-more'), stage: $('cubeStage'), wrap: document.querySelector('.wrap') };
+  const el = { hero: $('heroScroll'), slot: $('heroCube'), about: $('about'), tile: document.querySelector('.about-cube'), deck: $('projects'), sticky: document.querySelector('.hero-sticky'), more: $('projects-more'), stage: $('cubeStage'), wrap: document.querySelector('.wrap') };
   const solveBtn = $('cubeSolve');
   const pageApi = window.__page;
   const sections = Object.keys(LIGHT).map(id => ({ el: $(id), c: LIGHT[id].map(col) })).filter(s => s.el);
   const projects = PROJECT.map(p => p.map(col));
 
-  let W, H, vh, small, dock, dpr = touch ? Math.min(devicePixelRatio || 1, 1.75) : clamp(devicePixelRatio || 1, 1.5, 2), fieldK, quiet = 0;
+  let W, H, vh, small, dock, drawn = true, dpr = touch ? Math.min(devicePixelRatio || 1, 1.75) : clamp(devicePixelRatio || 1, 1.25, 1.75);
   function size() {
     W = root.clientWidth; H = canvas.clientHeight || innerHeight; // on phones the canvas is 100lvh: constant
     vh = el.sticky.offsetHeight;                                  // 100svh: constant too
-    small = W <= 760; field.u.uOff.value = small ? .55 : 0; // on a narrow screen, look at the lit part of the water
+    small = W <= 760;
     const gutter = (W - 660) / 2;
     dock = W >= 1120 ? { x: W - gutter / 2 + 4, s: Math.min(gutter * .5, 270) } : null;
     r.setPixelRatio(dpr); r.setSize(W, H, false);
-    fieldK = .5; field.resize(W, H, fieldK);
     cam.aspect = W / H; cam.updateProjectionMatrix();
     measure();
   }
@@ -62,7 +61,7 @@ function start() {
   const box = {};
   function measure() {
     const y = scrollY, at = (k, e) => { if (e) { const b = e.getBoundingClientRect(); box[k] = { top: b.top + y, h: b.height, x: b.left, w: b.width }; } };
-    at('hero', el.hero); at('exp', el.exp); at('deck', el.deck); at('more', el.more); at('stage', el.stage); at('tile', el.tile);
+    at('hero', el.hero); at('deck', el.deck); at('more', el.more); at('stage', el.stage); at('tile', el.tile);
     for (const s of sections) s.top = s.el.getBoundingClientRect().top + y;
     box.slot = el.slot.offsetWidth; box.doc = root.scrollHeight;
   }
@@ -119,16 +118,10 @@ function start() {
     P.x = x; P.y = y; P.s = s;
 
     // progress: scramble in the hero, then solve on the way down
-    let at; const n = SOLVED_AT - SCRAMBLED_AT, turns = PROJECT.length - 1;
+    let at; const n = SOLVED_AT - SCRAMBLED_AT;
     if (leave <= 0) at = smooth(.02, .95, p) * SCRAMBLED_AT;
     else if (!dock) at = SCRAMBLED_AT + n * clamp((stageIn - .5) / .45);
-    else {
-      const a = clamp((Y + vh * .6 - box.exp.top) / box.exp.h);
-      const d = clamp((Y - box.deck.top) / Math.max(1, box.deck.h - vh)); // one turn of the cube for every card dealt
-      const b = clamp((Y + vh * .6 - box.more.top) / (st.top - box.more.top + vh * .2));
-      at = SCRAMBLED_AT + Math.round(n * .36 * a) + Math.round(d * turns) + (n - Math.round(n * .36) - turns) * b;
-      if (stageIn > .92) at = SOLVED_AT;
-    }
+    else { const from = hero.top + hero.h - vh; at = SCRAMBLED_AT + n * clamp((Y - from) / (end - vh * .25 - from)); } // evenly, all the way down
     return { Y, at, p, leave, stageIn };
   }
 
@@ -145,12 +138,12 @@ function start() {
     if (tile.width !== px) tile.width = tile.height = px;
     const was = cube.root.visible, ex = r.toneMappingExposure;
     cube.root.visible = true; cube.root.position.set(0, 0, 0); cube.root.scale.setScalar(worldH * .6);
-    field.present.visible = false; cam.aspect = 1; cam.updateProjectionMatrix(); r.toneMappingExposure = 1.9;
+    cam.aspect = 1; cam.updateProjectionMatrix(); r.toneMappingExposure = 1.9;
     r.setViewport(0, 0, b.w, b.w); r.setScissor(0, 0, b.w, b.w); r.setScissorTest(true);
     r.clear(); r.render(scene, cam);
     tctx.drawImage(canvas, 0, canvas.height - px, px, px, 0, 0, px, px);
     r.setScissorTest(false); r.setViewport(0, 0, W, H);
-    field.present.visible = true; cam.aspect = W / H; cam.updateProjectionMatrix(); r.toneMappingExposure = ex; cube.root.visible = was;
+    cam.aspect = W / H; cam.updateProjectionMatrix(); r.toneMappingExposure = ex; cube.root.visible = was;
   }
 
   // --- light ---
@@ -161,7 +154,6 @@ function start() {
     else for (const s of sections) if (s.top < mid) want = s.c;
     const k = still ? 1 : 1 - Math.exp(-2.4 * dt);
     A.lerp(want[0], k); B.lerp(want[1], k);
-    field.u.uA.value.copy(A); field.u.uB.value.copy(B);
     const w = .46; // reflections stay mostly neutral, the finish matters more than the colour
     light.a.value.setRGB(1, 1, 1).lerp(A, w).multiplyScalar(1.1); light.b.value.setRGB(1, 1, 1).lerp(B, w).multiplyScalar(1.1);
     key.color.copy(A).lerp(WHITE, .35); rim.color.copy(B).lerp(WHITE, .15);
@@ -169,9 +161,8 @@ function start() {
   const TAU = Math.PI * 2, WHITE = new THREE.Color(1, 1, 1);
 
   // --- pointer ---
-  const ptr = { x: .5, y: .5, sx: .5, sy: .5, vx: 0, vy: 0, on: 0, seen: false };
-  addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; ptr.x = e.clientX / W; ptr.y = 1 - e.clientY / H; ptr.seen = true; }, { passive: true });
-  root.addEventListener('pointerleave', () => { ptr.seen = false; });
+  const ptr = { x: .5, y: .5, sx: .5, sy: .5 };
+  addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; ptr.x = e.clientX / W; ptr.y = 1 - e.clientY / H;}, { passive: true });
 
   // --- by hand: grab a row to twist it, grab the space around it to turn it ---
   const orbit = { yaw: 0, pitch: 0, vy: 0, vp: 0 };
@@ -248,21 +239,20 @@ function start() {
   solveBtn?.addEventListener('click', () => { cube.solve(); kick(); });
 
   // --- loop ---
-  let last = 0, lastY = scrollY, scrollV = 0, spinY = 0, pulse = 0, wasSolved = true, frames = 0, slow = 0, appear = 0, idle = 0, queued = false;
+  let last = 0, spinY = Math.PI / 2 - .36, pulse = 0, wasSolved = true, frames = 0, slow = 0, appear = 0, idle = 0, queued = false;
   const S = { x: 0, y: 0, s: 0 };
   function tick(now) {
     queued = false;
     if (document.hidden) return;
     if (pageApi?.locked) return setTimeout(kick, 200); // photo open: hold still
-    if (resized) { resized = false; size(); }          // resize and redraw in the same frame, so nothing flashes
+    if (resized) { resized = false; drawn = true; size(); }          // resize and redraw in the same frame, so nothing flashes
     const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
     const t = place();
-    const dy = t.Y - lastY; lastY = t.Y; scrollV = damp(scrollV, dy / dt, 8, dt);
 
     if (first || still) { cube.jump(still ? 0 : Math.round(t.at)); Object.assign(S, P); first = false; }
     cube.seek(still ? 0 : t.at); cube.update(dt);
     // follow with a little weight; the final stage is tracked tightly where scrolling is in step with us
-    const grip = first ? 99 : dock && !touch && t.stageIn > .6 ? 40 : 11;
+    const grip = dock && !touch ? mix(11, 40, smooth(.25, .85, t.stageIn)) : 11;
     S.x = damp(S.x, P.x, grip, dt); S.y = damp(S.y, P.y, grip, dt); S.s = damp(S.s, P.s, 10, dt);
     if (still) Object.assign(S, P);
     // The last bit of the hop is on a clock, not on the scroll, so it always touches down
@@ -276,48 +266,39 @@ function start() {
 
     const visible = !landed && S.s > 4 && S.y > -S.s && S.y < H + S.s;
     cube.root.visible = visible;
+    if (cube.off && !visible && !(landed && box.tile.top < t.Y + vh && box.tile.top + box.tile.h > t.Y)) cube.resync(); // out of sight, tidy up
     const scale = S.s / H * worldH * (still ? 1 : mix(.82, 1, appear));
     const wx = (S.x / W - .5) * worldH * cam.aspect, wy = (.5 - S.y / H) * worldH;
     cube.root.position.set(wx, wy, 0); cube.root.scale.setScalar(Math.max(scale, .0001));
 
     if (!g) { orbit.yaw += orbit.vy * dt; orbit.pitch = clamp(orbit.pitch + orbit.vp * dt, -1.2, 1.2); const f = Math.exp(-3.2 * dt); orbit.vy *= f; orbit.vp *= f; if (t.stageIn < .3) { orbit.pitch = damp(orbit.pitch, 0, .8, dt); } }
     if (!still && !(g?.mode === 'twist') && cube.twist === null) idle += dt * (g ? 0 : 1);
-    // at the end, settle on the best three-quarter view: grooves, carbon, brushed top
-    const free = t.Y * .0011, home = Math.round((free - Math.PI / 2) / TAU) * TAU + Math.PI / 2;
-    spinY = damp(spinY, still ? 0 : mix(free, home, smooth(.1, .8, t.stageIn)), 7, dt);
+    // It holds its best three-quarter view (grooves, carbon, brushed top). Scrolling only eases
+    // it round by twenty degrees in the hero; spinning it is the visitor's job.
+    spinY = damp(spinY, Math.PI / 2 - (still ? 0 : .36 * (1 - smooth(0, 1, t.p))), 4, dt);
     ptr.sx = damp(ptr.sx, ptr.x, 5, dt); ptr.sy = damp(ptr.sy, ptr.y, 5, dt);
     const lean = g ? 0 : 1;
     // cancel the off-axis view so the cube looks the same wherever it sits
     const level = 1 - seat, ox = Math.atan2(wx, DIST) * level, oy = Math.atan2(wy, DIST) * level;
     cube.spin.rotation.set(0, 0, 0);
     Q.setFromEuler(E.set(.5 + Math.sin(idle * .27 + 1.) * .07 + orbit.pitch - (ptr.sy - .5) * .28 * lean - oy, 0, 0));
-    Q2.setFromEuler(E.set(0, -.72 + Math.sin(idle * .34) * .3 + spinY + orbit.yaw + (ptr.sx - .5) * .4 * lean + ox, 0)); cube.spin.quaternion.copy(Q).multiply(Q2);
-    scene.environmentRotation.set((ptr.sy - .5) * .5, Math.sin(idle * .21) * .12 - Math.sin(spinY * .5 - t.stageIn * (spinY * .5)) * .42 - (ptr.sx - .5) * .8, 0);
+    Q2.setFromEuler(E.set(0, -.72 + Math.sin(idle * .34) * .18 + spinY + orbit.yaw + (ptr.sx - .5) * .4 * lean + ox, 0)); cube.spin.quaternion.copy(Q).multiply(Q2);
+    scene.environmentRotation.set((ptr.sy - .5) * .5, Math.sin(idle * .21) * .12 + (spinY - Math.PI / 2) * .5 - (ptr.sx - .5) * .8, 0);
 
     if (cube.solved && !wasSolved && t.stageIn > .5) pulse = 1;
     wasSolved = cube.solved; pulse = damp(pulse, 0, 1.3, dt);
     r.toneMappingExposure = 1.42 + t.stageIn * .45 + seat * .48 + pulse * .6;
     if (solveBtn) {
-      const n = cube.movesHome, text = cube.homing === 'solve' && cube.queue.length + !!cube.twist ? `${n} to go` : n ? `Solve it in ${n} ${n === 1 ? 'move' : 'moves'}` : 'Solve it';
-      solveBtn.classList.toggle('on', cube.off && cube.homing !== 'scroll' && t.stageIn > .4);
+      const n = cube.movesHome, text = cube.homing && cube.queue.length + !!cube.twist ? `${n} to go` : n ? `Solve it in ${n} ${n === 1 ? 'move' : 'moves'}` : 'Solve it';
+      solveBtn.classList.toggle('on', cube.off && t.stageIn > .4);
       if (cube.off && solveBtn.textContent !== text) solveBtn.textContent = text;
     }
 
     relight(dt);
-    const u = field.u;
-    ptr.on = damp(ptr.on, ptr.seen && !still ? 1 : 0, 3, dt);
-    u.uVel.value.set(damp(u.uVel.value.x, clamp((ptr.x - ptr.sx) * 2, -1, 1), 6, dt), damp(u.uVel.value.y, clamp((ptr.y - ptr.sy) * 2, -1, 1), 6, dt));
-    u.uPtr.value.set(ptr.sx, ptr.sy); u.uPtrOn.value = ptr.on;
-    u.uT.value += still ? 0 : dt * (1 + Math.min(4, Math.abs(scrollV) * .0012)); u.uScroll.value = damp(u.uScroll.value, t.Y * .00022, 9, dt);
-    u.uCube.value.set(S.x / W, 1 - S.y / H); u.uCubeR.value = visible ? S.s / H * 1.05 * appear : 0; u.uPulse.value = pulse;
-    const inGal = box.deck.top < t.Y + vh * .5 && box.deck.top + box.deck.h > t.Y + vh * .5;
-    quiet = damp(quiet, t.leave > .4 && !inGal && t.stageIn < .5 ? (small ? .6 : .85) : .15, 3, dt); u.uQuiet.value = quiet;
-    u.uGain.value = damp(u.uGain.value, small ? (t.leave > .4 && !inGal && t.stageIn < .4 ? 1 : 1.9) : inGal ? 1.1 : t.stageIn > .4 ? .7 : .9, 3, dt);
-    if (!touch || frames % 2 === 0 || frames < 3) field.render(r);
-    field.present.material.uniforms.uSeed.value = still ? 0 : frames % 64 * 5.588;
     if (landed) drawTile(t.Y);
     cube.root.visible = visible; cube.root.position.set(wx, wy, 0); cube.root.scale.setScalar(Math.max(scale, .0001));
-    r.render(scene, cam);
+    if (visible || landed || drawn) r.render(scene, cam); // nothing on screen, nothing to draw
+    drawn = visible || landed;
 
     // the draggable area follows the cube, only when it is big enough to play with
     atStage = t.stageIn > .9;
@@ -327,7 +308,7 @@ function start() {
 
     // give up resolution before giving up smoothness
     frames++;
-    if (frames > 40) { slow = mix(slow, now - tick.prev, .06); if (slow > 24 && dpr > 1 && frames % 50 === 0) { dpr = Math.max(1, dpr - .35); resized = true; slow = 16; } } else slow = 16;
+    if (frames > 40) { slow = mix(slow, Math.min(50, now - tick.prev), .06); if (slow > 20 && dpr > 1 && frames % 40 === 0) { dpr = Math.max(1, dpr - .35); resized = true; slow = 16; } } else slow = 16;
     tick.prev = now;
     if (!still) kick();
   }

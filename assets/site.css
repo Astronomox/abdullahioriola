@@ -3,6 +3,8 @@
 /* ---- nav: always present ---- */
 .nav { padding: 0 }
 .nav-inner { height: 54px }
+.nav-name { display: flex; align-items: center; height: 100% }
+.nav-name img { display: block; width: auto; height: 44px }
 .nav-links { gap: 24px; height: 100% }
 .nav-links a { display: flex; align-items: center; height: 100% }
 .nav-links a[data-nav]::after { bottom: 15px }
