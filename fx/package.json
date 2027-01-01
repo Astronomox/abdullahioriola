@@ -1,0 +1,11 @@
+{
+  "name": "portfolio-fx",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sequence": "node scripts/find-sequence.mjs",
+    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2020 --outfile=../assets/fx.js"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "cubejs": "^1.3.2", "esbuild": "^0.25.0" }
+}

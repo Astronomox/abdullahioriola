@@ -1,0 +1,60 @@
+/* Living black: WebGL cube, light field and liquid previews. Source in /fx. */
+html { background: #000 }
+
+#fx {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.1s ease;
+}
+.gl #fx { opacity: 1 }
+.gl body { background: transparent }
+.wrap { position: relative; z-index: 1 }
+
+.gl .hero-cube, .gl .about-cube { background: transparent; border-color: transparent }
+.gl .hero-cube video, .gl .about-cube video { display: none }
+
+#cubeHit {
+  position: fixed; left: 0; top: 0; z-index: 5; display: none; border-radius: 50%;
+  cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#cubeHit.held { cursor: grabbing }
+
+/* Project cards carry a live screenshot; the liquid canvas paints over it. */
+.h-projects-track { position: relative; z-index: 1 }
+.h-card { width: min(540px, 82vw); padding-top: 0; overflow: hidden }
+.gl .h-card { background: rgba(8, 8, 9, .86) }
+.h-card-media {
+  height: clamp(150px, 37vh, 338px); margin: 0 -32px 14px;
+  border-radius: 19px 19px 0 0; overflow: hidden; background: #0a0a0a;
+}
+.h-card-media img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center }
+.liquid { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none }
+
+/* The last stop: the solved cube, yours to play with. */
+.cube-stage {
+  position: relative; display: none; width: 100vw; height: min(72vh, 680px);
+  margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw);
+}
+.gl .cube-stage { display: block }
+.cube-note {
+  position: absolute; left: 0; right: 0; bottom: 14px; z-index: 6;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 0 24px; text-align: center; font-size: 14px; color: var(--text-dim); pointer-events: none;
+}
+.cube-note button {
+  font: inherit; font-weight: 500; color: var(--text); background: none; border: 0;
+  border-bottom: 1px solid var(--text-faint); padding: 4px 2px; cursor: pointer;
+  opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s;
+}
+.cube-note button.on { opacity: 1; visibility: visible; pointer-events: auto }
+.cube-note button:focus-visible { outline: 2px solid var(--text); outline-offset: 4px }
+
+@media (max-width: 760px) {
+  .h-card { width: 82vw; padding: 0 22px 22px }
+  .h-card-media { height: clamp(130px, 27svh, 210px); margin: 0 -22px 8px; border-radius: 15px 15px 0 0 }
+  .cube-stage { height: 62svh }
+}
+@media (prefers-reduced-motion: reduce) { #fx { transition: none } }
+
+/* the cube passes behind the name: keep the letters crisp on any finish */
+.gl .hero-name { text-shadow: 0 0 2px rgba(0, 0, 0, .5), 0 2px 34px rgba(0, 0, 0, .6) }

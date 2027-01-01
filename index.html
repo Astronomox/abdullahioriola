@@ -1550,6 +1550,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="assets/fx.css">
 </head>
 
 <body>
@@ -1581,7 +1582,7 @@
         <div class="hero-stage">
           <h1 class="hero-name" id="heroName"><span class="intro">Abdullahi Oriola</span></h1>
           <div class="hero-cube" id="heroCube">
-            <video src="cube.mp4" autoplay loop muted playsinline preload="auto"></video>
+            <video data-src="cube.mp4" loop muted playsinline preload="none"></video>
             <img src="headshot.png" alt="Abdullahi Oriola" class="hero-cube-shot">
           </div>
           <div class="hero-meta" id="heroMeta">
@@ -1609,7 +1610,7 @@
     <section id="about">
       <div class="about-top">
         <img src="headshot.png" alt="Abdullahi Oriola" class="headshot" id="headshotEl">
-        <div class="about-cube"><video src="cube.mp4" autoplay loop muted playsinline preload="auto"></video></div>
+        <div class="about-cube"><video data-src="cube.mp4" loop muted playsinline preload="none"></video></div>
         <div>
           <div class="role-line">Full-stack developer &middot; Data Science student &middot; Lagos, Nigeria</div>
         </div>
@@ -1784,6 +1785,7 @@
         <div class="h-projects-track" id="hProjectsTrack">
 
           <a href="https://pyupcheck.vercel.app" target="_blank" rel="noopener" class="h-card">
+            <div class="h-card-media"><img src="assets/projects/pyupcheck.webp" alt="pyupcheck homepage" width="1280" height="800" loading="lazy" decoding="async"></div>
             <div class="h-card-index">01 / 07</div>
             <div class="h-card-tag">Dev tools</div>
             <div class="h-card-name">pyupcheck</div>
@@ -1794,6 +1796,7 @@
           </a>
 
           <a href="https://cheerthekids1.vercel.app" target="_blank" rel="noopener" class="h-card">
+            <div class="h-card-media"><img src="assets/projects/cheerthekids.webp" alt="Cheer The Kids homepage" width="1280" height="800" loading="lazy" decoding="async"></div>
             <div class="h-card-index">02 / 07</div>
             <div class="h-card-tag">Nonprofit</div>
             <div class="h-card-name">Cheer The Kids</div>
@@ -1804,6 +1807,7 @@
           </a>
 
           <a href="https://dermaflow-zeta.vercel.app" target="_blank" rel="noopener" class="h-card">
+            <div class="h-card-media"><img src="assets/projects/dermaflow.webp" alt="Dermaflow AI homepage" width="1280" height="800" loading="lazy" decoding="async"></div>
             <div class="h-card-index">03 / 07</div>
             <div class="h-card-tag">Healthtech</div>
             <div class="h-card-name">Dermaflow AI</div>
@@ -1814,6 +1818,7 @@
           </a>
 
           <a href="https://echo-journal-app.vercel.app" target="_blank" rel="noopener" class="h-card">
+            <div class="h-card-media"><img src="assets/projects/echojournal.webp" alt="EchoJournal homepage" width="1280" height="800" loading="lazy" decoding="async"></div>
             <div class="h-card-index">04 / 07</div>
             <div class="h-card-tag">AI Journal</div>
             <div class="h-card-name">EchoJournal</div>
@@ -1823,6 +1828,7 @@
           </a>
 
           <a href="https://bizpadi.vercel.app" target="_blank" rel="noopener" class="h-card">
+            <div class="h-card-media"><img src="assets/projects/bizpadi.webp" alt="BizPadi homepage" width="1280" height="800" loading="lazy" decoding="async"></div>
             <div class="h-card-index">05 / 07</div>
             <div class="h-card-tag">AI / Fintech</div>
             <div class="h-card-name">BizPadi</div>
@@ -1832,6 +1838,7 @@
           </a>
 
           <a href="https://tenda-delta.vercel.app" target="_blank" rel="noopener" class="h-card">
+            <div class="h-card-media"><img src="assets/projects/tenda.webp" alt="Tenda homepage" width="1280" height="800" loading="lazy" decoding="async"></div>
             <div class="h-card-index">06 / 07</div>
             <div class="h-card-tag">SME tools</div>
             <div class="h-card-name">Tenda</div>
@@ -1841,6 +1848,7 @@
           </a>
 
           <a href="https://slide-iq.vercel.app" target="_blank" rel="noopener" class="h-card">
+            <div class="h-card-media"><img src="assets/projects/slideiq.webp" alt="SlideIQ homepage" width="1280" height="800" loading="lazy" decoding="async"></div>
             <div class="h-card-index">07 / 07</div>
             <div class="h-card-tag">Edtech / AI</div>
             <div class="h-card-name">SlideIQ</div>
@@ -2074,8 +2082,16 @@
       </div>
     </section>
 
+    <!-- CUBE (shown only when WebGL is running) -->
+    <div class="cube-stage" id="cubeStage">
+      <div class="cube-note">
+        <p>Drag a row to twist it, or outside to turn it.</p>
+        <button type="button" id="cubeSolve">Solve it</button>
+      </div>
+    </div>
+
     <div class="foot">
-      <span>&copy; 2026 Abdullahi Oriola &middot; Oriola Abdullahi Adeola</span>
+      <span>&copy; 2027 Abdullahi Oriola &middot; Oriola Abdullahi Adeola</span>
       <span class="foot-place">Lagos, Nigeria<span class="foot-time" id="footTime"></span></span>
     </div>
 
@@ -2415,6 +2431,16 @@
     <img src="" alt="" class="lightbox-img" id="lightboxImg">
   </div>
 
+  <script>
+    // No WebGL (or the bundle failed to load): fall back to the original cube video
+    window.__fxFallback = function () {
+      document.querySelectorAll('video[data-src]').forEach(function (v) {
+        v.src = v.getAttribute('data-src'); v.removeAttribute('data-src'); v.autoplay = true;
+        var p = v.play(); if (p && p.catch) p.catch(function () { });
+      });
+    };
+  </script>
+  <script type="module" src="assets/fx.js" onerror="__fxFallback()"></script>
 </body>
 
 </html>
