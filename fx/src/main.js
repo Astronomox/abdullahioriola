@@ -34,7 +34,7 @@ function start() {
   scene.add(cube.root);
   const key = new THREE.DirectionalLight(0xffffff, 1.5), rim = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(-5, 6, 7); rim.position.set(7, 1.5, -2.5); scene.add(key, rim);
-  const head = new THREE.DirectionalLight(0xffffff, .9); head.position.set(1.6, 2.2, 10); scene.add(head); // a face flashes as it turns towards you
+  const head = new THREE.DirectionalLight(0xffffff, .5); head.position.set(1.6, 2.2, 10); scene.add(head); // a face flashes as it turns towards you
 
   const FOV = 20, DIST = 30, cam = new THREE.PerspectiveCamera(FOV, 1, DIST - 7, DIST + 7); cam.position.z = DIST;
   const worldH = 2 * DIST * Math.tan(FOV * Math.PI / 360);
@@ -75,13 +75,15 @@ function start() {
   // --- where the cube wants to be, in pixels ---
   const P = { x: 0, y: 0, s: 0 };
   let first = true;
+  // `seat`: how far the cube is through hopping from behind the name to its place by the intro
+  let seat = 0, landed = false, settle = 0;
   function place() {
     const Y = Math.max(0, scrollY), hero = box.hero, st = box.stage;
     const p = clamp((Y - hero.top) / (hero.h - vh));
     const big = small ? Math.min(W * .62, vh * .36) : Math.min(vh * .5, W * .36);
     let x, y, s;
-    const travel = smooth(.04, .9, p);
-    if (small) { x = W / 2; y = vh * .5; s = big * smooth(.3, .85, p); }
+    const travel = smooth(.04, .56, p), out = clamp((p - .6) / .38); // `out`: the intro is arriving, make room for it
+    if (small) { x = W / 2; y = vh * .5; s = big * smooth(.16, .5, p); }
     else {
       const sx = (W + Math.min(1200, W)) / 2 - 24 - box.slot / 2;
       x = mix(sx, W / 2, travel); y = vh / 2; s = mix(box.slot * .62, big, travel);
@@ -90,17 +92,25 @@ function start() {
     const end = box.doc - innerHeight, left = end - Y;        // how far from the bottom of the page
     const stS = Math.min(W * (small ? .52 : .4), st.h * .5), stageIn = clamp(1 - left / Math.min(st.h, vh) * .9);
 
-    // Phones scroll on their own thread, so anything here that tried to follow the
-    // content would always be a frame late. On touch the cube never follows: it
-    // holds its place on the glass and comes forward or falls away instead.
+    seat = 0;
+    if (out > 0) {
+      if (dock) { const k = smooth(0, 1, out); x = mix(x, dock.x, k); s = mix(s, dock.s, k); y = mix(y, vh * .52, k); }
+      else if (small && box.tile?.w) {
+        // down in an arc, like something tossed underarm, into the seat beside the intro
+        const b = box.tile, k = smooth(0, 1, out);
+        x = mix(x, b.x + b.w / 2, k); y = mix(y, b.top + b.h / 2 - Y, out * out) - Math.sin(Math.PI * out) * vh * .07; s = mix(s, b.w * .6, 1 - (1 - k) * (1 - k));
+        seat = out;
+      } else s *= 1 - smooth(0, .8, out);
+    }
+    // Phones scroll on their own thread, so anything here that tried to follow the content
+    // would always be a frame late. So at the end of the page, on touch, the cube holds its
+    // place on the glass and comes forward instead.
     if (leave > 0) {
-      if (dock) { const k = smooth(0, .9, leave); x = mix(x, dock.x, k); s = mix(s, dock.s, k); y = mix(y, vh * .52, k); }
-      else s *= 1 - smooth(0, .5, leave);
       const rest = { x: st.x + st.w / 2, y: st.top + st.h * .44 - end }; // its place once the page is at the end
       if (touch || !dock) {
         const k = smooth(.5, .96, stageIn);
         if (dock) { x = mix(x, rest.x, k); y = mix(y, rest.y, k); s = mix(s, stS, k); }
-        else if (stageIn > .4) { x = rest.x; y = rest.y; s = stS * k; }
+        else if (stageIn > .4) { x = rest.x; y = rest.y; s = stS * k; seat = 0; }
       } else if (st.top - Y < vh) {
         const k = smooth(0, .75, (vh - (st.top - Y)) / vh);
         x = mix(x, rest.x, k); y = mix(y, st.top + st.h * .44 - Y, k); s = mix(s, stS, k);
@@ -126,6 +136,9 @@ function start() {
   // the page itself, so it scrolls with the text exactly, with nothing to keep in sync.
   const tile = el.tile && document.createElement('canvas'), tctx = tile?.getContext('2d');
   if (tile) { tile.setAttribute('aria-hidden', 'true'); el.tile.appendChild(tile); }
+  const pop = how => { el.tile.classList.remove('land', 'hop'); void el.tile.offsetWidth; el.tile.classList.add(how); };
+  // tap it and it jumps for you, one full spin
+  el.tile?.addEventListener('click', () => { if (!landed || still) return; pop('hop'); orbit.vy += 3.2 * Math.PI * 2; kick(); });
   function drawTile(Y) {
     const b = box.tile; if (!b || !b.w || b.top - Y > vh + 80 || b.top + b.h < Y) return;
     const px = Math.round(b.w * dpr);
@@ -252,9 +265,16 @@ function start() {
     const grip = first ? 99 : dock && !touch && t.stageIn > .6 ? 40 : 11;
     S.x = damp(S.x, P.x, grip, dt); S.y = damp(S.y, P.y, grip, dt); S.s = damp(S.s, P.s, 10, dt);
     if (still) Object.assign(S, P);
+    // The last bit of the hop is on a clock, not on the scroll, so it always touches down
+    // cleanly however fast the page is moving. Then the page's own canvas takes over.
+    if (seat >= 1) {
+      settle = still ? 1 : Math.min(1, settle + dt / .16);
+      S.x = mix(S.x, P.x, settle); S.y = mix(S.y, P.y, settle); S.s = mix(S.s, P.s, settle);
+      if (settle === 1 && !landed) { landed = true; el.tile.classList.add('home'); if (t.Y < box.tile.top + 80 && !still) pop('land'); }
+    } else { settle = 0; if (landed) { landed = false; el.tile.classList.remove('home', 'land', 'hop'); if (t.stageIn > .4) { S.x = P.x; S.y = P.y; S.s = 0; } } }
     appear = damp(appear, 1, 2.6, dt);
 
-    const visible = S.s > 4 && S.y > -S.s && S.y < H + S.s;
+    const visible = !landed && S.s > 4 && S.y > -S.s && S.y < H + S.s;
     cube.root.visible = visible;
     const scale = S.s / H * worldH * (still ? 1 : mix(.82, 1, appear));
     const wx = (S.x / W - .5) * worldH * cam.aspect, wy = (.5 - S.y / H) * worldH;
@@ -268,7 +288,7 @@ function start() {
     ptr.sx = damp(ptr.sx, ptr.x, 5, dt); ptr.sy = damp(ptr.sy, ptr.y, 5, dt);
     const lean = g ? 0 : 1;
     // cancel the off-axis view so the cube looks the same wherever it sits
-    const ox = Math.atan2(wx, DIST), oy = Math.atan2(wy, DIST);
+    const level = 1 - seat, ox = Math.atan2(wx, DIST) * level, oy = Math.atan2(wy, DIST) * level;
     cube.spin.rotation.set(0, 0, 0);
     Q.setFromEuler(E.set(.5 + Math.sin(idle * .27 + 1.) * .07 + orbit.pitch - (ptr.sy - .5) * .28 * lean - oy, 0, 0));
     Q2.setFromEuler(E.set(0, -.72 + Math.sin(idle * .34) * .3 + spinY + orbit.yaw + (ptr.sx - .5) * .4 * lean + ox, 0)); cube.spin.quaternion.copy(Q).multiply(Q2);
@@ -276,7 +296,7 @@ function start() {
 
     if (cube.solved && !wasSolved && t.stageIn > .5) pulse = 1;
     wasSolved = cube.solved; pulse = damp(pulse, 0, 1.3, dt);
-    r.toneMappingExposure = 1.42 + t.stageIn * .45 + pulse * .6;
+    r.toneMappingExposure = 1.42 + t.stageIn * .45 + seat * .48 + pulse * .6;
     if (solveBtn) {
       const n = cube.movesHome, text = cube.homing === 'solve' && cube.queue.length + !!cube.twist ? `${n} to go` : n ? `Solve it in ${n} ${n === 1 ? 'move' : 'moves'}` : 'Solve it';
       solveBtn.classList.toggle('on', cube.off && cube.homing !== 'scroll' && t.stageIn > .4);
@@ -295,13 +315,13 @@ function start() {
     u.uGain.value = damp(u.uGain.value, small ? (t.leave > .4 && !inGal && t.stageIn < .4 ? 1 : 1.9) : inGal ? 1.1 : t.stageIn > .4 ? .7 : .9, 3, dt);
     if (!touch || frames % 2 === 0 || frames < 3) field.render(r);
     field.present.material.uniforms.uSeed.value = still ? 0 : frames % 64 * 5.588;
-    if (small && t.leave > .2 && (frames % 2 === 0 || still)) drawTile(t.Y);
+    if (landed) drawTile(t.Y);
     cube.root.visible = visible; cube.root.position.set(wx, wy, 0); cube.root.scale.setScalar(Math.max(scale, .0001));
     r.render(scene, cam);
 
     // the draggable area follows the cube, only when it is big enough to play with
     atStage = t.stageIn > .9;
-    const live = visible && S.s > 90 && (!touch || atStage || t.leave === 0), ring = Math.min(S.s * (touch && atStage ? 1.96 : 1.75), W);
+    const live = visible && S.s > 90 && (!touch || atStage || t.p < .6), ring = Math.min(S.s * (touch && atStage ? 1.96 : 1.75), W);
     hit.style.display = live ? 'block' : 'none';
     if (live) { hit.style.width = hit.style.height = ring + 'px'; hit.style.transform = `translate3d(${S.x - ring / 2}px,${S.y - ring / 2}px,0)`; }
 

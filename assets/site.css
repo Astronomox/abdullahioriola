@@ -11,6 +11,13 @@
 /* blurring a moving canvas on every frame is what makes phones stutter */
 .touch .nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: #000 }
 
+/* ---- hero to intro ----
+   The name ends up mid-screen, which used to leave half a screen of nothing beneath it.
+   The intro now slides up into that space while the name is still pinned. */
+#about { margin-top: calc(-50vh + var(--name-half, 56px) + 20px); margin-top: calc(-50svh + var(--name-half, 56px) + 20px) }
+#about .about-top { margin-top: 0 }
+@media (max-width: 760px) { #about { margin-top: calc(-50vh + var(--name-half, 24px) + 10px); margin-top: calc(-50svh + var(--name-half, 24px) + 10px) } }
+
 /* ---- deck ---- */
 .deck-outer {
   --step: 42svh;
