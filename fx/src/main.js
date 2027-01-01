@@ -17,7 +17,7 @@ const LIGHT = {
   'projects-more': ['#ff8a3c', '#3a62ff'], 'client-work': ['#ff8a3c', '#3a62ff'], skills: ['#14b8b0', '#8fd14f'],
   education: ['#ffb02e', '#ff5d5d'], contact: ['#ff6a4d', '#3a62ff'], cubeStage: ['#3f63ff', '#ff5d7a'],
 };
-const PROJECT = [['#b6f04a', '#3ddc84'], ['#8b5cf6', '#ffc23d'], ['#c9d3e6', '#5b7cff'], ['#8f7bff', '#c6e04a'], ['#25b868', '#c89b2b'], ['#ff7a1a', '#ffb066'], ['#8a63ff', '#ff6bd6']];
+const PROJECT = [['#b6f04a', '#3ddc84'], ['#2fb5a3', '#f2f6f4'], ['#8b5cf6', '#ffc23d'], ['#2f5bea', '#e0a53a'], ['#c9d3e6', '#5b7cff'], ['#8f7bff', '#c6e04a'], ['#25b868', '#c89b2b'], ['#ff7a1a', '#ffb066'], ['#8a63ff', '#ff6bd6']];
 const col = h => new THREE.Color(h);
 
 function start() {
@@ -119,14 +119,14 @@ function start() {
     P.x = x; P.y = y; P.s = s;
 
     // progress: scramble in the hero, then solve on the way down
-    let at; const n = SOLVED_AT - SCRAMBLED_AT;
+    let at; const n = SOLVED_AT - SCRAMBLED_AT, turns = PROJECT.length - 1;
     if (leave <= 0) at = smooth(.02, .95, p) * SCRAMBLED_AT;
     else if (!dock) at = SCRAMBLED_AT + n * clamp((stageIn - .5) / .45);
     else {
       const a = clamp((Y + vh * .6 - box.exp.top) / box.exp.h);
       const d = clamp((Y - box.deck.top) / Math.max(1, box.deck.h - vh)); // one turn of the cube for every card dealt
       const b = clamp((Y + vh * .6 - box.more.top) / (st.top - box.more.top + vh * .2));
-      at = SCRAMBLED_AT + Math.round(n * .36 * a) + Math.round(d * 6) + (n - Math.round(n * .36) - 6) * b;
+      at = SCRAMBLED_AT + Math.round(n * .36 * a) + Math.round(d * turns) + (n - Math.round(n * .36) - turns) * b;
       if (stageIn > .92) at = SOLVED_AT;
     }
     return { Y, at, p, leave, stageIn };
