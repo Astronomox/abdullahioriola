@@ -1,4 +1,4 @@
-/* Navigation, snap points and the project deck. */
+/* Navigation and the project deck. */
 
 /* ---- nav: always present ---- */
 .nav { padding: 0 }
@@ -10,13 +10,6 @@
 .nav-links a[aria-current]::after { transform: scaleX(1) }
 /* blurring a moving canvas on every frame is what makes phones stutter */
 .touch .nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, .94) }
-
-/* ---- places the page likes to come to rest ---- */
-.snap { position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none }
-.snap-end { top: auto; bottom: 100vh; bottom: calc(100svh - 1px) }
-.touch { scroll-snap-type: y proximity }
-.touch .snap { scroll-snap-align: start }
-@media (prefers-reduced-motion: reduce) { .touch { scroll-snap-type: none } }
 
 /* ---- deck ---- */
 .deck-outer {

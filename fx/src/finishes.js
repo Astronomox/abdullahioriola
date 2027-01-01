@@ -133,7 +133,10 @@ export function makeStudio(renderer) {
   panel(20, 9, 1.15, [0, 17, -10], 1);
   panel(24, .9, 15, [2, 18, -3]);
   panel(1, 15, 8, [-6, 15, -13]);
-  panel(8, 8, .5, [3, 2, 20], 1);
+  // from the camera's side, so a face turned straight at you still has a gradient and a glint
+  panel(17, 15, 3.6, [-7, 5, 18], 1, .8);
+  panel(.5, 17, 8, [6, 1, 19]);
+  panel(.25, 17, 5, [7.3, 1, 18.6]);
   panel(17, 9, .5, [-3, -15, 12], 1, .8);
   panel(17, .5, 8, [0, -17, 8]);
   panel(.5, 13, 7, [5, -14, 12]);

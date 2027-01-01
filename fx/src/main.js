@@ -34,6 +34,7 @@ function start() {
   scene.add(cube.root);
   const key = new THREE.DirectionalLight(0xffffff, 1.5), rim = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(-5, 6, 7); rim.position.set(7, 1.5, -2.5); scene.add(key, rim);
+  const head = new THREE.DirectionalLight(0xffffff, .9); head.position.set(1.6, 2.2, 10); scene.add(head); // a face flashes as it turns towards you
 
   const FOV = 20, DIST = 30, cam = new THREE.PerspectiveCamera(FOV, 1, 1, 100); cam.position.z = DIST;
   const worldH = 2 * DIST * Math.tan(FOV * Math.PI / 360);
@@ -87,7 +88,7 @@ function start() {
     }
     const leave = clamp((Y - (hero.top + hero.h - vh)) / vh); // 0 while the hero is pinned, 1 once it has gone
     const end = box.doc - innerHeight, left = end - Y;        // how far from the bottom of the page
-    const stS = Math.min(W * (small ? .58 : .4), st.h * .5), stageIn = clamp(1 - left / Math.min(st.h, vh) * .9);
+    const stS = Math.min(W * (small ? .52 : .4), st.h * .5), stageIn = clamp(1 - left / Math.min(st.h, vh) * .9);
 
     // Phones scroll on their own thread, so anything here that tried to follow the
     // content would always be a frame late. On touch the cube never follows: it
@@ -176,17 +177,17 @@ function start() {
     }
     return null;
   };
-  // A finger that lands on the cube belongs to the cube, in every direction. A finger that
-  // lands beside it still scrolls the page up and down, or turns the cube side to side.
-  hit.addEventListener('touchstart', e => {
-    if (e.touches.length === 1 && cast(e.touches[0])) e.preventDefault();
-  }, { passive: false });
+  // At the end of the page the cube is a toy: inside its circle every direction is yours.
+  // On a row that twists it, beside it (or with two fingers anywhere) that turns the whole cube.
+  // Up in the hero a sideways drag turns it and an up-and-down one scrolls the page.
+  let atStage = false;
+  hit.addEventListener('touchstart', e => { if (atStage) e.preventDefault(); }, { passive: false });
   hit.addEventListener('pointerdown', e => {
-    if (g) return;
+    if (g) { if (g.mode === 'twist') cube.drop(0); g.mode = 'orbit'; g.hit = null; return; } // second finger: turn
     if (e.button) return;
     hit.setPointerCapture(e.pointerId);
     g = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, mode: null, angle: 0, v: 0, t: e.timeStamp };
-    g.hit = pick(e);
+    g.hit = touch && !atStage ? null : pick(e);
     hit.classList.add('held');
   });
   hit.addEventListener('pointermove', e => {
@@ -294,8 +295,8 @@ function start() {
     r.render(scene, cam);
 
     // the draggable area follows the cube, only when it is big enough to play with
-    // On touch it only exists at the end of the page: everywhere else a finger on the cube just scrolls.
-    const live = visible && S.s > 90 && (touch ? t.stageIn > .9 : true), ring = S.s * 1.75;
+    atStage = t.stageIn > .9;
+    const live = visible && S.s > 90 && (!touch || atStage || t.leave === 0), ring = Math.min(S.s * (touch && atStage ? 1.96 : 1.75), W);
     hit.style.display = live ? 'block' : 'none';
     if (live) { hit.style.width = hit.style.height = ring + 'px'; hit.style.transform = `translate3d(${S.x - ring / 2}px,${S.y - ring / 2}px,0)`; }
 

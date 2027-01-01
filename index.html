@@ -1438,7 +1438,6 @@
 
     <!-- HERO -->
     <div class="hero-scroll" id="heroScroll">
-      <i class="snap"></i><i class="snap snap-end"></i>
       <div class="hero-sticky">
         <div class="hero-stage">
           <h1 class="hero-name" id="heroName"><span class="intro">Abdullahi Oriola</span></h1>
@@ -2075,7 +2074,7 @@
       var cube = document.getElementById('heroCube');
       var meta = document.getElementById('heroMeta');
       var mobile = window.matchMedia('(max-width:760px)');
-      var left = 0, width = 0, big = 1, run = 1, shown = -1;
+      var left = 0, width = 0, big = 1, run = 1, shown = -1, last = 0;
 
       page.onMeasure(function () {
         name.style.transform = 'none';
@@ -2092,9 +2091,10 @@
 
       page.onFrame(function (y) {
         var want = clamp(y / run, 0, 1);
-        if (want === shown) return false;
-        // touch scrolling arrives in uneven steps; a short glide hides them
-        var p = (shown < 0 || !page.touch) ? want : shown + (want - shown) * .34;
+        if (want === shown) { last = 0; return false; }
+        var now = performance.now(), dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now;
+        // touch scrolling arrives in uneven steps; gliding after it keeps the motion soft
+        var p = (shown < 0 || !page.touch) ? want : shown + (want - shown) * (1 - Math.exp(-9 * dt));
         if (Math.abs(want - p) < .0008) p = want;
         shown = p;
         var e = ease(p), scale = (1 + (big - 1) * e) / big;
@@ -2132,9 +2132,6 @@
       var dots = dotsEl.children;
       cards.forEach(function (c) { c.draggable = false; c.querySelector('img').draggable = false; });
       outer.style.setProperty('--steps', page.still ? 0 : n - 1);
-      if (!page.still) for (var i = 0; i < n; i++) {
-        var s = document.createElement('i'); s.className = 'snap'; s.style.top = 'calc(var(--step) * ' + i + ')'; outer.appendChild(s);
-      }
 
       page.onMeasure(function () {
         top = page.top(outer); w = deck.offsetWidth;
@@ -2293,26 +2290,14 @@
       if (bar) page.onFrame(function (y) { bar.style.transform = 'scaleX(' + clamp(y / page.max, 0, 1).toFixed(4) + ')'; });
     })();
 
-    // Smooth wheel scrolling (Lenis) for mouse and trackpad only. Phones already scroll
-    // perfectly on their own; they get native CSS snap points instead.
+    // Smooth wheel scrolling (Lenis) for mouse and trackpad. Phones keep their own native
+    // momentum, and the hero and cube glide after it. Nothing here ever grabs the scroll.
     (function () {
       if (page.still || page.touch || typeof window.Lenis !== 'function') return;
-      var lenis = new window.Lenis({ lerp: 0.1, wheelMultiplier: 1 });
+      var lenis = new window.Lenis({ lerp: 0.09, wheelMultiplier: 1 });
       window.__lenis = lenis; // exposed so the lightbox can pause/resume it
       function raf(t) { lenis.raf(t); requestAnimationFrame(raf); }
       requestAnimationFrame(raf);
-
-      // when the wheel comes to rest near a stop, glide the last bit into place
-      var timer = 0, stops = [];
-      page.onMeasure(function () { stops = [].map.call(document.querySelectorAll('.snap'), function (s) { return Math.round(page.top(s)); }); });
-      window.addEventListener('wheel', function () { clearTimeout(timer); timer = setTimeout(settle, 220); }, { passive: true });
-      function settle() {
-        if (Math.abs(lenis.velocity) > .6) { timer = setTimeout(settle, 80); return; }
-        var y = window.scrollY, best = null;
-        stops.forEach(function (s) { if (best === null || Math.abs(s - y) < Math.abs(best - y)) best = s; });
-        var gap = Math.abs(best - y);
-        if (gap > 2 && gap < page.vh * .3) lenis.scrollTo(best, { duration: .6 });
-      }
     })();
 
     page.measure();
