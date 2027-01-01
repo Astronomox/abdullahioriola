@@ -145,7 +145,7 @@ export class Cube {
     }
     if (this.at !== this.target) {
       if (this.stack.length) return this.undoAll();
-      const gap = Math.abs(this.target - this.at), rate = 3.4 + gap * 2.1; // turns per second
+      const gap = Math.abs(this.target - this.at), rate = 4.6 + gap * 3.2; // turns per second
       const dir = Math.sign(this.target - this.at);
       let next = this.at + dir * rate * dt;
       if ((this.target - next) * dir <= 0) next = this.target;
