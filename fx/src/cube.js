@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { SCRAMBLE, SOLUTION } from './sequence.js';
 import { makeFinishes } from './finishes.js';
+import { heldAs, wayBack } from './solver.js';
 
 const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
 const FACE = { R: [0, 1], L: [0, -1], U: [1, 1], D: [1, -1], F: [2, 1], B: [2, -1] };
@@ -15,18 +16,22 @@ function parse(m) {
   const q = m.endsWith('2') ? 2 : m.endsWith("'") ? -1 : 1;
   return { axis, layer, turns: -layer * q };
 }
-const inverse = m => ({ ...m, turns: -m.turns });
 
 const SEQ = [...SCRAMBLE, ...SOLUTION].map(parse);
 export const SCRAMBLED_AT = SCRAMBLE.length;
 export const SOLVED_AT = SEQ.length;
 
-const q = new THREE.Quaternion();
+const q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+const isCentre = p => (p.x !== 0) + (p.y !== 0) + (p.z !== 0) === 1;
 function turned(state, m) {
-  q.setFromAxisAngle(AXES[m.axis], m.turns * HALF);
+  q.setFromAxisAngle(AXES[m.axis], m.turns * HALF); q2.setFromAxisAngle(AXES[m.axis], (m.turns + (m.fix || 0)) * HALF);
   return state.map(c => c.p.getComponent(m.axis) !== m.layer ? c
-    : { p: c.p.clone().applyQuaternion(q).round(), r: q.clone().multiply(c.r).normalize() });
+    : { p: c.p.clone().applyQuaternion(q).round(), r: (isCentre(c.p) ? q2 : q).clone().multiply(c.r).normalize() });
 }
+// three.js state -> plain integers, which is what the solver speaks
+const M4 = new THREE.Matrix4(), E3 = [0, 4, 8, 1, 5, 9, 2, 6, 10];
+const plain = state => state.map(c => { const e = M4.makeRotationFromQuaternion(c.r).elements; return { p: [c.p.x, c.p.y, c.p.z].map(v => Math.round(v) + 0), r: E3.map(i => Math.round(e[i]) + 0) }; });
+const quat = m => new THREE.Quaternion().setFromRotationMatrix(M4.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1));
 
 function tileGeometry(size, radius, depth, bevel) {
   const h = size / 2 - bevel, r = radius, s = new THREE.Shape();
@@ -46,6 +51,8 @@ export class Cube {
     this.spin = new THREE.Group();      // orientation
     this.spin.scale.setScalar(1 / 3);
     this.root.add(this.spin);
+    this.grid = new THREE.Group();      // turns only while the cube rights itself in the hand
+    this.spin.add(this.grid);
 
     const { faces, core, edge } = makeFinishes();
     const body = new RoundedBoxGeometry(.985, .985, .985, 4, .085);
@@ -70,40 +77,44 @@ export class Cube {
         t.rotateX((rand() - .5) * .05); t.rotateY((rand() - .5) * .05);
         g.add(t);
       }
-      this.spin.add(g); this.cubies.push(g);
+      this.grid.add(g); this.cubies.push(g);
       start.push({ p: new THREE.Vector3(x, y, z), r: new THREE.Quaternion() });
     }
     this.states = [start];
     for (const m of SEQ) this.states.push(turned(this.states.at(-1), m));
 
-    this.at = 0;        // position in the sequence, fractional while a layer is moving
-    this.target = 0;
-    this.live = start;  // current arrangement, including anything the visitor did
-    this.stack = [];    // the visitor's own moves, so the scroll story can take them back
-    this.twist = null;  // layer being moved by hand or settling
-    this.queue = [];
+    // The scroll story is a fixed line of arrangements, states[0..n]. `at` is where we are on it,
+    // `target` where the page wants us. Once a visitor twists something the cube is `off` that
+    // line. From then on the only truth is `live`, the arrangement itself: to get back, the
+    // solver is asked for the shortest route from `live` to where we should be. No move list is
+    // ever replayed, so nothing can be missed, doubled or run in the wrong order.
+    this.at = 0; this.target = 0; this.live = start;
+    this.off = false;
+    this.version = 0;   // changes with every arrangement, so a late answer can't be applied to the wrong one
+    this.past = [];     // the visitor's twists: only a ceiling on length, and a spare if the worker can't run
+    this.homing = null; // null, 'solve' (they asked) or 'scroll' (the page moved on)
+    this.plan = null;   // { version, to, moves }
+    this.twist = null; this.queue = []; this.rest = null; this.goal = 0;
+    this.brain = null; this.waited = 0;
     this.pose(null, 0);
   }
 
-  get idle() { return !this.twist && !this.queue.length && this.at === this.target; }
-  get solved() { return !this.stack.length && !this.twist && (this.at === 0 || this.at === SOLVED_AT); }
+  get idle() { return !this.twist && !this.queue.length && !this.rest && !this.homing && this.at === this.target; }
+  get solved() { return !this.off && !this.twist && (this.at === 0 || this.at === SOLVED_AT); }
+  get movesHome() { return this.queue.length ? this.queue.length + (this.twist ? 1 : 0) : this.plan?.version === this.version ? this.plan.moves.length : null; }
 
-  seek(index) {
-    index = clamp(Math.round(index), 0, SOLVED_AT);
-    if (index === this.target) return;
-    this.target = index;
-    if (this.stack.length && !this.twist?.held) this.undoAll();
+  seek(index) { this.target = clamp(Math.round(index), 0, SOLVED_AT); }
+  jump(index) {
+    this.at = this.target = index; this.live = this.states[index]; this.off = false; this.version++;
+    this.past = []; this.queue = []; this.twist = this.homing = this.plan = this.rest = null;
+    this.grid.quaternion.identity(); this.pose(null, 0);
   }
-  jump(index) { this.at = this.target = index; this.stack = []; this.queue = []; this.twist = null; this.live = this.states[index]; this.pose(null, 0); }
-
-  undoAll() {
-    if (this.queue.length) return;
-    this.queue = this.stack.map(inverse).reverse(); this.stack = [];
-  }
+  solve() { if (this.off) { this.homing = 'solve'; this.waited = 0; } }
+  interrupt() { if (this.queue.length || this.homing) { this.queue = []; this.homing = null; } } // a hand on the cube always wins
 
   // --- by hand ---
   grab(axis, layer) {
-    if (this.twist || this.queue.length || this.at % 1) return false;
+    if (!this.idle) return false;
     this.twist = { axis, layer, angle: 0, held: true, v: 0 };
     return true;
   }
@@ -114,42 +125,77 @@ export class Cube {
     t.goal = clamp(Math.round((t.angle + clamp(velocity * .12, -.7, .7)) / HALF), -2, 2);
   }
 
+  // Every change of arrangement goes through here, and nowhere else.
+  commit(m) {
+    this.live = turned(this.live, m); this.version++; this.off = true; this.past.push(m);
+    this.twist = null; this.pose(null, 0);
+    if (!this.queue.length) this.arrive(this.homing ? this.goal : this.at);
+  }
+  // Does `live` match that point of the story, perhaps held in a different hand position?
+  arrive(k) {
+    const held = heldAs(plain(this.live), plain(this.states[k])); if (!held) return false;
+    const Q = quat(held.Q), spun = held.spun.map(i => [i, Q.clone().invert().multiply(this.live[i].r).multiply(this.states[k][i].r.clone().invert())]);
+    this.live = this.states[k]; this.at = k; this.off = false; this.past = []; this.plan = null; this.homing = null; this.version++;
+    if (spun.length || Q.angleTo(new THREE.Quaternion()) > .01) this.rest = { Q, spun, t: 0 }; // turn it back to face front
+    this.pose(null, 0);
+    return true;
+  }
+  ask(to) {
+    if (this.plan?.version === this.version && this.plan.to === to) return true;
+    this.brain?.({ version: this.version, to, live: plain(this.live), target: plain(this.states[to]), history: to === this.at ? this.past : null }, (moves, version) => { this.plan = { version, to, moves }; });
+    return false;
+  }
+
   update(dt) {
     const t = this.twist;
     if (t) {
+      if (t.auto) {
+        t.t += dt / t.dur; if (t.t >= 1) return this.commit(t.auto);
+        this.pose(t, ease(t.t) * t.goal * HALF); return;
+      }
       if (!t.held) {
         // critically damped spring into the nearest quarter turn
-        const k = t.auto ? 900 : 420, c = 2 * Math.sqrt(k), x = t.angle - t.goal * HALF;
-        const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n;
-        let a = x; for (let i = 0; i < n; i++) { t.v += (-k * a - c * t.v) * h; a += t.v * h; }
+        const k = 420, c = 2 * Math.sqrt(k), n = Math.max(1, Math.ceil(dt / .004)), h = dt / n;
+        let a = t.angle - t.goal * HALF; for (let i = 0; i < n; i++) { t.v += (-k * a - c * t.v) * h; a += t.v * h; }
         t.angle = t.goal * HALF + a;
         if (Math.abs(a) < .004 && Math.abs(t.v) < .06) {
-          if (t.goal) {
-            const m = { axis: t.axis, layer: t.layer, turns: t.goal };
-            this.live = turned(this.live, m);
-            if (!t.auto) this.stack.push(m);
-          }
-          this.twist = null;
-          this.pose(null, 0);
-          if (this.stack.length && !t.auto && this.at !== this.target) this.undoAll();
-          return;
+          if (t.goal) return this.commit({ axis: t.axis, layer: t.layer, turns: t.goal });
+          this.twist = null; this.pose(null, 0); return;
         }
       }
       this.pose(t, t.angle);
       return;
     }
     if (this.queue.length) {
-      const m = this.queue.shift();
-      this.twist = { axis: m.axis, layer: m.layer, angle: 0, v: 0, goal: m.turns, auto: true };
+      const m = this.queue.shift(), pace = this.homing === 'solve' ? .2 : .075;
+      this.twist = { axis: m.axis, layer: m.layer, goal: m.turns, fix: m.fix, auto: m, t: 0, dur: pace * (Math.abs(m.turns) === 2 ? 1.35 : 1) };
+      return;
+    }
+    if (this.rest) {
+      const r = this.rest; r.t = Math.min(1, r.t + dt / .7); const k = 1 - ease(r.t);
+      this.grid.quaternion.identity().slerp(r.Q, k); this.pose(null, 0);
+      for (const [i, s] of r.spun) this.cubies[i].quaternion.premultiply(q.identity().slerp(s, k));
+      if (r.t === 1) { this.rest = null; this.grid.quaternion.identity(); this.pose(null, 0); }
+      return;
+    }
+    if (this.off) {
+      if (this.at !== this.target && !this.homing) { this.homing = 'scroll'; this.waited = 0; }
+      if (!this.homing) { this.ask(this.at); return; }              // think ahead, so the answer is ready when they want it
+      let to = this.homing === 'solve' ? this.at : this.target;
+      if (!this.ask(to)) {
+        this.waited += dt; if (this.waited < (this.brain ? 4 : 0)) return;
+        to = this.at; this.plan = { version: this.version, to, moves: wayBack(this.past) }; // no worker on this device
+      }
+      this.goal = to; this.queue = this.plan.moves.slice();
+      if (!this.queue.length && !this.arrive(to)) this.jump(to);
       return;
     }
     if (this.at !== this.target) {
-      if (this.stack.length) return this.undoAll();
       const gap = Math.abs(this.target - this.at), rate = 4.6 + gap * 3.2; // turns per second
       const dir = Math.sign(this.target - this.at);
       let next = this.at + dir * rate * dt;
       if ((this.target - next) * dir <= 0) next = this.target;
-      this.at = next;
+      this.at = next; this.version++;
       const k = Math.min(Math.floor(next), SEQ.length - 1), f = next - k;
       this.live = this.states[k];
       if (f === 0 || f === 1) { this.live = this.states[k + f]; this.pose(null, 0); }
@@ -158,11 +204,26 @@ export class Cube {
   }
 
   pose(layer, angle) {
-    if (layer) q.setFromAxisAngle(AXES[layer.axis], angle);
+    if (layer) { q.setFromAxisAngle(AXES[layer.axis], angle); q2.setFromAxisAngle(AXES[layer.axis], layer.fix ? angle * (1 + layer.fix / layer.goal) : angle); }
     for (let i = 0; i < this.cubies.length; i++) {
       const c = this.live[i], g = this.cubies[i];
       g.position.copy(c.p); g.quaternion.copy(c.r);
-      if (layer && c.p.getComponent(layer.axis) === layer.layer) { g.position.applyQuaternion(q); g.quaternion.premultiply(q); }
+      if (layer && c.p.getComponent(layer.axis) === layer.layer) { g.position.applyQuaternion(q); g.quaternion.premultiply(layer.fix && isCentre(c.p) ? q2 : q); }
     }
   }
+}
+
+// The worker side: one question at a time, only the newest one matters.
+export function makeBrain(worker, onAnswer = () => {}) {
+  let busy = null, id = 0;
+  worker.onmessage = e => {
+    if (e.data.ready || !busy || e.data.id !== busy.id) return;
+    const b = busy; busy = null; if (e.data.moves) b.done(e.data.moves, b.q); onAnswer();
+  };
+  return (question, done) => {
+    if (busy) return;
+    const version = question.version, cube = question;
+    busy = { id: ++id, q: cube, done: moves => done(moves, version) };
+    worker.postMessage({ id, live: question.live, target: question.target, history: question.history, budget: 250 });
+  };
 }

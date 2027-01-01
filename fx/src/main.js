@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Cube, SCRAMBLED_AT, SOLVED_AT } from './cube.js';
+import { Cube, makeBrain, SCRAMBLED_AT, SOLVED_AT } from './cube.js';
 import { makeStudio, light } from './finishes.js';
 import { Field } from './field.js';
 
@@ -36,7 +36,7 @@ function start() {
   key.position.set(-5, 6, 7); rim.position.set(7, 1.5, -2.5); scene.add(key, rim);
   const head = new THREE.DirectionalLight(0xffffff, .9); head.position.set(1.6, 2.2, 10); scene.add(head); // a face flashes as it turns towards you
 
-  const FOV = 20, DIST = 30, cam = new THREE.PerspectiveCamera(FOV, 1, 1, 100); cam.position.z = DIST;
+  const FOV = 20, DIST = 30, cam = new THREE.PerspectiveCamera(FOV, 1, DIST - 7, DIST + 7); cam.position.z = DIST;
   const worldH = 2 * DIST * Math.tan(FOV * Math.PI / 360);
 
   const hit = document.createElement('div'); hit.id = 'cubeHit'; hit.setAttribute('aria-hidden', 'true'); document.querySelector('.wrap').appendChild(hit); // shares the page's stacking order, so buttons stay on top
@@ -54,7 +54,7 @@ function start() {
     const gutter = (W - 660) / 2;
     dock = W >= 1120 ? { x: W - gutter / 2 + 4, s: Math.min(gutter * .5, 270) } : null;
     r.setPixelRatio(dpr); r.setSize(W, H, false);
-    fieldK = touch ? .3 : .42; field.resize(W, H, fieldK);
+    fieldK = .5; field.resize(W, H, fieldK);
     cam.aspect = W / H; cam.updateProjectionMatrix();
     measure();
   }
@@ -188,6 +188,7 @@ function start() {
     hit.setPointerCapture(e.pointerId);
     g = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, mode: null, angle: 0, v: 0, t: e.timeStamp };
     g.hit = touch && !atStage ? null : pick(e);
+    if (g.hit) cube.interrupt(); // grabbing the cube stops a solve in progress; it re-plans from wherever that leaves it
     hit.classList.add('held');
   });
   hit.addEventListener('pointermove', e => {
@@ -231,7 +232,7 @@ function start() {
     g = null; hit.classList.remove('held'); kick();
   };
   hit.addEventListener('pointerup', release); hit.addEventListener('pointercancel', release);
-  solveBtn?.addEventListener('click', () => { cube.undoAll(); kick(); });
+  solveBtn?.addEventListener('click', () => { cube.solve(); kick(); });
 
   // --- loop ---
   let last = 0, lastY = scrollY, scrollV = 0, spinY = 0, pulse = 0, wasSolved = true, frames = 0, slow = 0, appear = 0, idle = 0, queued = false;
@@ -276,7 +277,11 @@ function start() {
     if (cube.solved && !wasSolved && t.stageIn > .5) pulse = 1;
     wasSolved = cube.solved; pulse = damp(pulse, 0, 1.3, dt);
     r.toneMappingExposure = 1.42 + t.stageIn * .45 + pulse * .6;
-    if (solveBtn) solveBtn.classList.toggle('on', cube.stack.length > 0 && t.stageIn > .4);
+    if (solveBtn) {
+      const n = cube.movesHome, text = cube.homing === 'solve' && cube.queue.length + !!cube.twist ? `${n} to go` : n ? `Solve it in ${n} ${n === 1 ? 'move' : 'moves'}` : 'Solve it';
+      solveBtn.classList.toggle('on', cube.off && cube.homing !== 'scroll' && t.stageIn > .4);
+      if (cube.off && solveBtn.textContent !== text) solveBtn.textContent = text;
+    }
 
     relight(dt);
     const u = field.u;
@@ -311,6 +316,10 @@ function start() {
   addEventListener('visibilitychange', () => { last = performance.now(); tick.prev = last; kick(); });
   if (still) { addEventListener('scroll', kick, { passive: true }); const u = cube.update.bind(cube); cube.update = dt => { u(dt); if (!cube.idle) setTimeout(kick, 0); }; }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); root.classList.remove('gl'); window.__fxFallback?.(); hit.remove(); canvas.remove(); });
+
+  // The solver lives in a worker, started once the page has settled, so its tables never cost a frame.
+  const think = () => { const w = safely(() => new Worker(new URL('solver.js', import.meta.url))); if (w) { w.onerror = () => { cube.brain = null; }; cube.brain = makeBrain(w, kick); } };
+  setTimeout(() => window.requestIdleCallback ? requestIdleCallback(think, { timeout: 1500 }) : think(), 2500);
 
   if (r.compileAsync) r.compileAsync(scene, cam).then(go, go); else go();
   function go() { root.classList.add('gl'); last = tick.prev = performance.now(); kick(); }

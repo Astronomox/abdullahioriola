@@ -9,7 +9,7 @@
 .nav-links a[aria-current] { color: var(--text) }
 .nav-links a[aria-current]::after { transform: scaleX(1) }
 /* blurring a moving canvas on every frame is what makes phones stutter */
-.touch .nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, .94) }
+.touch .nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: #000 }
 
 /* ---- deck ---- */
 .deck-outer {

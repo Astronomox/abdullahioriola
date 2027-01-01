@@ -37,6 +37,7 @@ I'm Abdullahi Oriola (Oriola Abdullahi Adeola), a full-stack developer and Data 
 | `og-image.png` | Social share preview image |
 | `cube.mp4` | Cube video, used only when WebGL is unavailable |
 | `assets/fx.js`, `assets/fx.css` | Built WebGL bundle and its styles |
+| `assets/solver.js` | Rubik's Cube solver (two-phase search), runs in a worker |
 | `assets/site.css` | Nav and project deck styles |
 | `assets/projects/` | Project screenshots, desktop and phone |
 | `fx/` | Source for the WebGL layer (`cd fx && npm install && npm run build`) |

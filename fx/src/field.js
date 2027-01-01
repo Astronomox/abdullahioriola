@@ -9,7 +9,9 @@ varying vec2 vUv;
 uniform vec2 uRes, uPtr, uVel, uCube;
 uniform float uT, uScroll, uCubeR, uGain, uQuiet, uPulse, uPtrOn, uOff;
 uniform vec3 uA, uB;
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// Whole-number hash. The usual fract() one gives neighbouring cells slightly different answers
+// for their shared corner on some phone GPUs, which tears the light into hard-edged shards.
+float hash(vec2 p){ uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u); uint n = (q.x ^ q.y) * 1597334673u; n ^= n >> 15; return float(n >> 8) / 16777215.; }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
 const mat2 R = mat2(.8, .6, -.6, .8);
@@ -46,8 +48,17 @@ const PRESENT = /* glsl */`
 precision highp float;
 varying vec2 vUv; uniform sampler2D uMap; uniform float uSeed;
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+// smooth (cubic) enlargement done by hand, so it doesn't depend on the GPU filtering float textures
+vec3 at(ivec2 p, ivec2 hi){ return texelFetch(uMap, clamp(p, ivec2(0), hi), 0).rgb; }
+vec3 soft(vec2 uv){
+  vec2 s = vec2(textureSize(uMap, 0)), p = uv * s - .5, f = fract(p); ivec2 i = ivec2(floor(p)), hi = ivec2(s) - 1;
+  vec2 a = (1.-f)*(1.-f)*(1.-f)/6., b = (4. - 6.*f*f + 3.*f*f*f)/6., d = f*f*f/6., c = 1. - a - b - d;
+  vec4 wx = vec4(a.x,b.x,c.x,d.x), wy = vec4(a.y,b.y,c.y,d.y); vec3 o = vec3(0.);
+  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) o += at(i + ivec2(x-1, y-1), hi) * wx[x] * wy[y];
+  return o;
+}
 void main(){
-  vec3 c = texture2D(uMap, vUv).rgb;
+  vec3 c = soft(vUv);
   c = pow(max(c, 0.), vec3(1. / 2.2));
   c += (ign(gl_FragCoord.xy + uSeed) - .5) / 255. * 1.6;
   gl_FragColor = vec4(c, 1.);
